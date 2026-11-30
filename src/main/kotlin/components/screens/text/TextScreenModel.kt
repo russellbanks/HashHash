@@ -82,25 +82,13 @@ object TextScreenModel : ScreenModel {
             singleFilterDescription = "Comma separated values (*.csv)"
         )?.let { path ->
             csvWriter().openAsync(path) {
-                if (includeSourceText) {
-                    writeRow("Text", "${ParentComponent.algorithm.algorithmName} hash")
-                } else {
-                    writeRow("Hash")
-                }
-                lines
-                    .filterNot { if (ignoreEmptyLines) it.isEmpty() else false }
-                    .forEach {
-                        if (includeSourceText) {
-                            writeRow(
-                                it,
-                                it.hash(ParentComponent.algorithm).run {
-                                    if (isTextLineByLineUppercase) uppercase() else lowercase()
-                                }
-                            )
-                        } else {
-                            writeRow(it)
-                        }
-                    }
+                lineByLineRows(
+                    lines = lines,
+                    algorithm = ParentComponent.algorithm,
+                    includeSourceText = includeSourceText,
+                    ignoreEmptyLines = ignoreEmptyLines,
+                    uppercase = isTextLineByLineUppercase
+                ).forEach { writeRow(it) }
             }
         }
     }

@@ -47,12 +47,12 @@ import components.ElapsedTimeResults
 import components.HashProgress
 import components.OutputTextFieldRow
 import components.screens.ParentComponent
+import helper.ClipboardUtils
 import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.model.LabelPresentationModel
 import org.pushingpixels.aurora.component.projection.HorizontalSeparatorProjection
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.AuroraSkin
-import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.io.File
 import kotlin.time.ExperimentalTime
@@ -108,9 +108,7 @@ object FileTab : Tab {
                 hashedOutput = FileScreenModel.resultMap.getOrDefault(ParentComponent.algorithm, ""),
                 comparisonHash = FileScreenModel.comparisonHash,
                 onPasteClick = {
-                    val clipboard = Toolkit.getDefaultToolkit().systemClipboard
-                    val pasteString = clipboard.getData(DataFlavor.stringFlavor) as String
-                    FileScreenModel.comparisonHash = pasteString.filterNot(Char::isWhitespace)
+                    ClipboardUtils.pastedHash()?.let { FileScreenModel.comparisonHash = it }
                 },
                 onClearClick = { FileScreenModel.comparisonHash = "" },
                 onTextFieldChange = { FileScreenModel.comparisonHash = it.filterNot(Char::isWhitespace) }

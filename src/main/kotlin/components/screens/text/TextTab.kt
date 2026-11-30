@@ -45,8 +45,7 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import components.ComparisonTextFieldRow
 import components.OutputTextFieldRow
 import components.dialogs.settings.toFriendlyCase
-import java.awt.Toolkit
-import java.awt.datatransfer.DataFlavor
+import helper.ClipboardUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.pushingpixels.aurora.component.model.ComboBoxContentModel
@@ -193,9 +192,7 @@ object TextTab : Tab {
                 hashedOutput = TextScreenModel.givenTextHash,
                 comparisonHash = TextScreenModel.comparisonHash,
                 onPasteClick = {
-                    val clipboard = Toolkit.getDefaultToolkit().systemClipboard
-                    val pasteString = clipboard.getData(DataFlavor.stringFlavor) as String
-                    TextScreenModel.comparisonHash = pasteString.filterNot(Char::isWhitespace)
+                    ClipboardUtils.pastedHash()?.let { TextScreenModel.comparisonHash = it }
                 },
                 onClearClick = { TextScreenModel.comparisonHash = "" },
                 onTextFieldChange = { TextScreenModel.comparisonHash = it.filterNot(Char::isWhitespace) }

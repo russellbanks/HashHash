@@ -20,32 +20,29 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package api
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.russellbanks.HashHash.BuildConfig
-import io.klogging.Klogging
-import java.io.IOException
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import org.kohsuke.github.GHRelease
+import kotlinx.coroutines.withContext
 import org.kohsuke.github.GitHub
 
 @OptIn(ExperimentalTime::class)
-object GitHubImpl : Klogging {
-    var checkingGitHubAPI by mutableStateOf(false)
-    var lastChecked: Instant? by mutableStateOf(null)
-    var isUpdateAvailable by mutableStateOf(false)
-    var latestRelease: GHRelease? = null
-
+object GitHubImpl {
     private val gitHub = GitHub.connectAnonymously()
 
-    private val isNewerReleaseAvailable
-        get() = latestRelease?.tagName?.let { isNewerVersion(it, BuildConfig.appVersion) } == true
+    private val updateChecker = UpdateChecker(currentVersion = BuildConfig.appVersion) {
+        withContext(Dispatchers.IO) {
+            gitHub.getRepository(GitHubConstants.HashHash.Repository.FULL_NAME).latestRelease?.let {
+                Release(tagName = it.tagName, htmlUrl = it.htmlUrl?.toURI())
+            }
+        }
+    }
+
+    val checkingGitHubAPI get() = updateChecker.isChecking
+    val lastChecked get() = updateChecker.lastChecked
+    val isUpdateAvailable get() = updateChecker.isUpdateAvailable
+    val latestRelease get() = updateChecker.latestRelease
 
     val releasedVersionName get() = latestRelease?.tagName?.replace("v", "")
 
@@ -57,30 +54,8 @@ object GitHubImpl : Klogging {
     }
 
     init {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                latestRelease = gitHub.getRepository(GitHubConstants.HashHash.Repository.FULL_NAME).latestRelease
-            } catch (ioException: IOException) {
-                CoroutineScope(Dispatchers.Default).launch {
-                    logger.warn(ioException)
-                }
-            }
-        }
-        lastChecked = Clock.System.now()
-        isUpdateAvailable = isNewerReleaseAvailable
+        updateChecker.checkInBackground(CoroutineScope(Dispatchers.IO))
     }
 
-    suspend fun checkForHashHashUpdate() {
-        if (!checkingGitHubAPI) {
-            checkingGitHubAPI = true
-            try {
-                latestRelease = gitHub.getRepository(GitHubConstants.HashHash.Repository.FULL_NAME).latestRelease
-            } catch (ioException: IOException) {
-                logger.warn(ioException)
-            }
-            lastChecked = Clock.System.now()
-            checkingGitHubAPI = false
-            isUpdateAvailable = isNewerReleaseAvailable
-        }
-    }
+    suspend fun checkForHashHashUpdate() = updateChecker.check()
 }

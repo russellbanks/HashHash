@@ -159,6 +159,16 @@ object CompareFilesModel : ScreenModel, Klogging {
 
     fun areJobsActive() = (comparisonJobList?.count(Deferred<Unit>::isActive) ?: 0) <= 0
 
+    fun hashProgress(fileComparison: FileComparison): Float = when (fileComparison) {
+        FileComparison.One -> fileOneHashProgress
+        FileComparison.Two -> fileTwoHashProgress
+    }
+
+    fun timer(fileComparison: FileComparison): Timer = when (fileComparison) {
+        FileComparison.One -> fileOneTimer
+        FileComparison.Two -> fileTwoTimer
+    }
+
     private fun selectFile(fileComparison: FileComparison) {
         FileUtils.openFileDialogAndGetResult().also { file ->
             if (file != null) {
@@ -277,7 +287,7 @@ object CompareFilesModel : ScreenModel, Klogging {
                 onCaseClick = { switchHashCase(fileComparison) }
             )
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
-            HashProgress(fileHashProgress = fileOneHashProgress, timer = fileOneTimer)
+            HashProgress(fileHashProgress = hashProgress(fileComparison), timer = timer(fileComparison))
         }
     }
 }

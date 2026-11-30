@@ -35,6 +35,10 @@ object AlgorithmList {
     private val advanced = listOf(
         Algorithm.Adler32,
         NestedAlgorithm(
+            name = Algorithm.AsconHash256.algorithmName.split('-').first(),
+            listOfAlgorithms = listOf(Algorithm.AsconHash256, Algorithm.AsconXof128(), Algorithm.AsconCXof128())
+        ),
+        NestedAlgorithm(
             name = Algorithm.BLAKE224.algorithmName.filter(Char::isLetter),
             listOfAlgorithms = listOf(Algorithm.BLAKE224, Algorithm.BLAKE256, Algorithm.BLAKE384, Algorithm.BLAKE512)
         ),
@@ -58,7 +62,8 @@ object AlgorithmList {
         NestedAlgorithm(
             name = Algorithm.CityHash32.algorithmName.filter(Char::isLetter),
             listOfAlgorithms = listOf(
-                Algorithm.CityHash32, Algorithm.CityHash64(), Algorithm.CityHash128(), Algorithm.CityHashCrc256
+                Algorithm.CityHash32, Algorithm.CityHash64(), Algorithm.CityHash128(), Algorithm.CityHashCrc128(),
+                Algorithm.CityHashCrc256
             )
         ),
         NestedAlgorithm(
@@ -119,18 +124,23 @@ object AlgorithmList {
             listOfAlgorithms = listOf(Algorithm.JH224, Algorithm.JH256, Algorithm.JH384, Algorithm.JH512)
         ),
         NestedAlgorithm(
+            name = "KangarooTwelve",
+            listOfAlgorithms = listOf(Algorithm.KT128(), Algorithm.KT256())
+        ),
+        NestedAlgorithm(
             name = Algorithm.Keccak224.algorithmName.filter(Char::isLetter),
             listOfAlgorithms = listOf(
                 Algorithm.Keccak224, Algorithm.Keccak256, Algorithm.Keccak288, Algorithm.Keccak384, Algorithm.Keccak512
             )
         ),
+        Algorithm.Komihash(),
         NestedAlgorithm(
             name = Algorithm.Kupyna_256.algorithmName.filter(Char::isLetter),
             listOfAlgorithms = listOf(Algorithm.Kupyna_256, Algorithm.Kupyna_384, Algorithm.Kupyna_512)
         ),
         NestedAlgorithm(
             name = Algorithm.Luffa224.algorithmName.filter(Char::isLetter),
-            listOfAlgorithms = listOf(Algorithm.Luffa224, Algorithm.Luffa256, Algorithm.Luffa512)
+            listOfAlgorithms = listOf(Algorithm.Luffa224, Algorithm.Luffa256, Algorithm.Luffa384, Algorithm.Luffa512)
         ),
         NestedAlgorithm(
             name = Algorithm.MetroHash64().algorithmName.filter(Char::isLetter),
@@ -159,6 +169,10 @@ object AlgorithmList {
             listOfAlgorithms = listOf(Algorithm.RadioGatun32, Algorithm.RadioGatun64)
         ),
         NestedAlgorithm(
+            name = Algorithm.Rapidhash().algorithmName,
+            listOfAlgorithms = listOf(Algorithm.Rapidhash(), Algorithm.RapidhashMicro(), Algorithm.RapidhashNano())
+        ),
+        NestedAlgorithm(
             name = Algorithm.RipeMD.algorithmName,
             listOfAlgorithms = listOf(
                 Algorithm.RipeMD, Algorithm.RipeMD128, Algorithm.RipeMD160, Algorithm.RipeMD256, Algorithm.RipeMD320
@@ -173,7 +187,7 @@ object AlgorithmList {
         ),
         NestedAlgorithm(
             name = Algorithm.SHA3_224.algorithmName.split('-').first(),
-            listOfAlgorithms = listOf(Algorithm.SHA3_224, Algorithm.SHA3_256, Algorithm.SHA3_384)
+            listOfAlgorithms = listOf(Algorithm.SHA3_224, Algorithm.SHA3_256, Algorithm.SHA3_384, Algorithm.SHA3_512)
         ),
         NestedAlgorithm(
             name = Algorithm.Shabal192.algorithmName.filter(Char::isLetter),
@@ -198,9 +212,10 @@ object AlgorithmList {
         NestedAlgorithm(
             name = Algorithm.Skein256_128.algorithmName.filter(Char::isLetter),
             listOfAlgorithms = listOf(
-                Algorithm.Skein256_128, Algorithm.Skein256_160, Algorithm.Skein256_256, Algorithm.Skein512_128,
-                Algorithm.Skein512_160, Algorithm.Skein512_224, Algorithm.Skein512_256, Algorithm.Skein512_512,
-                Algorithm.Skein1024_384, Algorithm.Skein1024_512, Algorithm.Skein1024_1024
+                Algorithm.Skein256_128, Algorithm.Skein256_160, Algorithm.Skein256_224, Algorithm.Skein256_256,
+                Algorithm.Skein512_128, Algorithm.Skein512_160, Algorithm.Skein512_224, Algorithm.Skein512_256,
+                Algorithm.Skein512_384, Algorithm.Skein512_512, Algorithm.Skein1024_384, Algorithm.Skein1024_512,
+                Algorithm.Skein1024_1024
             )
         ),
         Algorithm.SM3,

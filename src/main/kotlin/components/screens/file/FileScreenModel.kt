@@ -58,17 +58,17 @@ object FileScreenModel : ScreenModel {
     var timer by mutableStateOf(Timer(minutes = 0L, seconds = 0L))
     private var exception: Exception? by mutableStateOf(null)
 
-    val footerText: String get() = when {
-        exception != null -> exception?.message as String
-        fileHashJob?.isActive == true -> "Hashing file"
-        resultMap[ParentComponent.algorithm] != null -> "Done!"
-        file != null -> "No hash"
-        else -> "No file selected"
-    }
+    val footerText: String get() = fileFooterText(
+        exception = exception,
+        isHashing = fileHashJob?.isActive == true,
+        hasHash = resultMap[ParentComponent.algorithm] != null,
+        hasFile = file != null
+    )
 
     fun onCalculateClicked() {
         file?.let { file ->
             if (fileHashJob?.isActive != true) {
+                exception = null
                 screenModelScope.launch(Dispatchers.Default) {
                     interval(Duration.ZERO, 1.seconds)
                         .takeWhile { fileHashJob?.isActive == true }
@@ -107,6 +107,7 @@ object FileScreenModel : ScreenModel {
 
     fun setComponentFile(file: File?) {
         if (file != null && file != this@FileScreenModel.file) {
+            exception = null
             resultMap.clear()
             this@FileScreenModel.file = file
         }
@@ -118,4 +119,12 @@ object FileScreenModel : ScreenModel {
             resultMap[ParentComponent.algorithm] = if (hashedTextUppercase) uppercase() else lowercase()
         }
     }
+}
+
+internal fun fileFooterText(exception: Exception?, isHashing: Boolean, hasHash: Boolean, hasFile: Boolean) = when {
+    exception != null -> exception.message ?: exception.javaClass.simpleName
+    isHashing -> "Hashing file"
+    hasHash -> "Done!"
+    hasFile -> "No hash"
+    else -> "No file selected"
 }

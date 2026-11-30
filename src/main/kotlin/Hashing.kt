@@ -49,7 +49,7 @@ object Hashing : Klogging {
         return buildHash(digest.digest())
     }
 
-    fun String.hash(algorithm: Algorithm) = buildHash(algorithm.createDigest().apply { update(toByteArray()) }.digest())
+    fun String.hash(algorithm: Algorithm) = buildHash(algorithm.hash(this))
 
     private fun buildHash(bytes: ByteArray) = buildString {
         bytes.forEach { byte ->

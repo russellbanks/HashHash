@@ -69,7 +69,7 @@ import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.IconFilterStrategy
 
 object CompareFilesModel : ScreenModel, Klogging {
-    val algorithm = ParentComponent.algorithm
+    val algorithm get() = ParentComponent.algorithm
     var fileOne: File? by mutableStateOf(null)
     private var fileOneHashUppercase by mutableStateOf(true)
     private var fileOneHashProgress by mutableStateOf(0F)

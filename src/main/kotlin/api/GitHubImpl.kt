@@ -44,7 +44,8 @@ object GitHubImpl : Klogging {
 
     private val gitHub = GitHub.connectAnonymously()
 
-    private val isVersionLatest get() = latestRelease?.tagName?.contains(BuildConfig.appVersion) == false
+    private val isNewerReleaseAvailable
+        get() = latestRelease?.tagName?.let { isNewerVersion(it, BuildConfig.appVersion) } == true
 
     val releasedVersionName get() = latestRelease?.tagName?.replace("v", "")
 
@@ -66,7 +67,7 @@ object GitHubImpl : Klogging {
             }
         }
         lastChecked = Clock.System.now()
-        isUpdateAvailable = isVersionLatest
+        isUpdateAvailable = isNewerReleaseAvailable
     }
 
     suspend fun checkForHashHashUpdate() {
@@ -79,7 +80,7 @@ object GitHubImpl : Klogging {
             }
             lastChecked = Clock.System.now()
             checkingGitHubAPI = false
-            isUpdateAvailable = isVersionLatest
+            isUpdateAvailable = isNewerReleaseAvailable
         }
     }
 }

@@ -23,5 +23,14 @@ package preferences.theme
 enum class Theme {
     Light,
     Dark,
-    System
+    System;
+
+    /**
+     * Whether this theme is dark, given whether the operating system is currently using a dark theme.
+     */
+    fun isDark(isOsDark: Boolean): Boolean = when (this) {
+        Light -> false
+        Dark -> true
+        System -> isOsDark
+    }
 }

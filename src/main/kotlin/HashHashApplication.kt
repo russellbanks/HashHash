@@ -74,7 +74,7 @@ fun hashHashApplication() = auroraApplication {
                 onPreviewKeyEvent = { Window.onKeyEvent(it, windowState) }
             ) {
                 WindowStyle(
-                    isDarkTheme = true,
+                    isDarkTheme = ThemeHandler.isDarkTheme,
                     backdropType = WindowBackdrop.Mica,
                     frameStyle = WindowFrameStyle(cornerPreference = WindowCornerHandler.windowCorner)
                 )

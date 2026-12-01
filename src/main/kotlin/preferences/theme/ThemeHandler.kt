@@ -44,6 +44,9 @@ object ThemeHandler : Klogging {
 
     var auroraSkin by mutableStateOf(theme.toAuroraTheme())
 
+    var isDarkTheme by mutableStateOf(theme.isDark(osThemeDetector.isDark))
+        private set
+
     var theme: Theme
         get() = cachedTheme ?: when (preferences.getInt(THEME_KEY, Theme.System.ordinal)) {
             Theme.Light.ordinal -> Theme.Light
@@ -54,6 +57,7 @@ object ThemeHandler : Klogging {
             preferences.putInt(THEME_KEY, value.ordinal)
             cachedTheme = value
             auroraSkin = value.toAuroraTheme()
+            isDarkTheme = value.isDark(osThemeDetector.isDark)
             CoroutineScope(Dispatchers.Default).launch {
                 logger.info {
                     "Put ${value.name} into preferences with the key of \"$THEME_KEY\" and the value of ${value.ordinal}"
@@ -63,15 +67,15 @@ object ThemeHandler : Klogging {
 
     init {
         osThemeDetector.registerListener {
-            theme.also { if (it == Theme.System) auroraSkin = it.toAuroraTheme() }
+            theme.also {
+                if (it == Theme.System) {
+                    auroraSkin = it.toAuroraTheme()
+                    isDarkTheme = it.isDark(osThemeDetector.isDark)
+                }
+            }
         }
     }
 
-    private fun Theme?.toAuroraTheme(): AuroraSkinDefinition {
-        return when (this) {
-            Theme.Light -> geminiSkin()
-            Theme.Dark -> nightShadeSkin()
-            else -> if (osThemeDetector.isDark) nightShadeSkin() else geminiSkin()
-        }
-    }
+    private fun Theme.toAuroraTheme(): AuroraSkinDefinition =
+        if (isDark(osThemeDetector.isDark)) nightShadeSkin() else geminiSkin()
 }

@@ -21,37 +21,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package components.screens.compare
 
 import Hashing
-import Hashing.hash
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.appmattus.crypto.Algorithm
 import com.hoc081098.flowext.interval
-import components.HashProgress
-import components.OutputTextFieldRow
-import components.Timer
 import components.screens.ParentComponent
-import helper.FileUtils
-import helper.Icons
-import io.klogging.Klogging
-import java.io.File
-import java.nio.file.Files
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
@@ -60,234 +37,62 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import org.pushingpixels.aurora.component.model.Command
-import org.pushingpixels.aurora.component.model.CommandButtonPresentationModel
-import org.pushingpixels.aurora.component.model.LabelContentModel
-import org.pushingpixels.aurora.component.projection.CommandButtonProjection
-import org.pushingpixels.aurora.component.projection.HorizontalSeparatorProjection
-import org.pushingpixels.aurora.component.projection.LabelProjection
-import org.pushingpixels.aurora.theming.IconFilterStrategy
 
-object CompareFilesModel : ScreenModel, Klogging {
+object CompareFilesModel : ScreenModel {
     val algorithm get() = ParentComponent.algorithm
-    var fileOne: File? by mutableStateOf(null)
-    private var fileOneHashUppercase by mutableStateOf(true)
-    private var fileOneHashProgress by mutableStateOf(0F)
-    private var fileOneTimer by mutableStateOf(Timer(minutes = 0L, seconds = 0L))
-    private var fileOneResultMap: SnapshotStateMap<Algorithm, String> = mutableStateMapOf()
 
-    var fileTwo: File? by mutableStateOf(null)
-    private var fileTwoHashUppercase by mutableStateOf(true)
-    private var fileTwoHashProgress by mutableStateOf(0F)
-    private var fileTwoTimer by mutableStateOf(Timer(minutes = 0L, seconds = 0L))
-    private var fileTwoResultMap: SnapshotStateMap<Algorithm, String> = mutableStateMapOf()
+    val first = FileHashState()
+    val second = FileHashState()
+    private val files = listOf(first, second)
 
-    private var comparisonJobList: List<Deferred<Unit>>? by mutableStateOf(null)
+    private var comparisonJobs: List<Deferred<Unit>>? by mutableStateOf(null)
 
-    val footerText: String get() = when {
-        fileOne == null && fileTwo == null -> "No files selected"
-        fileOne == null && fileTwo != null -> "1st file not selected"
-        fileOne != null && fileTwo == null -> "2nd file not selected"
-        fileOneResultMap[algorithm]?.isBlank() == true && fileTwoResultMap[algorithm]?.isBlank() == true -> {
-            "No hashes"
+    val isComparing get() = comparisonJobs?.any(Deferred<Unit>::isActive) == true
+
+    val footerText: String get() {
+        val firstResult = first.result(algorithm)
+        val secondResult = second.result(algorithm)
+        return when {
+            first.file == null && second.file == null -> "No files selected"
+            first.file == null -> "1st file not selected"
+            second.file == null -> "2nd file not selected"
+            firstResult?.isBlank() == true && secondResult?.isBlank() == true -> "No hashes"
+            firstResult?.isBlank() == true && secondResult?.isNotBlank() == true -> "No hash for 1st file"
+            firstResult?.isNotBlank() == true && secondResult?.isBlank() == true -> "No hash for 2nd file"
+            else -> ""
         }
-        fileOneResultMap[algorithm]?.isBlank() == true && fileTwoResultMap[algorithm]?.isNotBlank() == true -> {
-            "No hash for 1st file"
-        }
-        fileOneResultMap[algorithm]?.isNotBlank() == true && fileTwoResultMap[algorithm]?.isBlank() == true -> {
-            "No hash for 2nd file"
-        }
-        else -> ""
     }
 
-    val doHashesMatch get() = fileOneResultMap[algorithm].equals(fileTwoResultMap[algorithm], ignoreCase = true)
+    val doHashesMatch get() = first.result(algorithm).equals(second.result(algorithm), ignoreCase = true)
+
+    fun areHashesNotBlank() = files.all { it.result(algorithm)?.isNotBlank() == true }
 
     fun onCalculateClicked() {
-        if ((comparisonJobList?.count(Deferred<Unit>::isActive) ?: 0) <= 0) {
+        if (!isComparing) {
             screenModelScope.launch(Dispatchers.Default) {
-                comparisonJobList = listOf(
-                    async(Dispatchers.IO) {
-                        Hashing.catchFileHashingExceptions {
-                            fileOneResultMap[algorithm] = fileOne?.hash(
-                                algorithm = algorithm,
-                                hashProgressCallback = { fileOneHashProgress = it }
-                            )?.run { if (fileOneHashUppercase) uppercase() else lowercase() }.orEmpty()
-                        }
-                    },
-                    async(Dispatchers.IO) {
-                        Hashing.catchFileHashingExceptions {
-                            fileTwoResultMap[algorithm] = fileTwo?.hash(
-                                algorithm = algorithm,
-                                hashProgressCallback = { fileTwoHashProgress = it }
-                            )?.run { if (fileTwoHashUppercase) uppercase() else lowercase() }.orEmpty()
-                        }
+                val algorithm = algorithm
+                val jobs = files.map { file ->
+                    async(Dispatchers.IO) { Hashing.catchFileHashingExceptions { file.hash(algorithm) } }
+                }
+                comparisonJobs = jobs
+                files.zip(jobs).forEach { (file, job) ->
+                    launch {
+                        interval(Duration.ZERO, 1.seconds)
+                            .takeWhile { job.isActive }
+                            .collect(file::updateTimer)
                     }
-                )
-                screenModelScope.launch(Dispatchers.Default) {
-                    interval(Duration.ZERO, 1.seconds)
-                        .takeWhile { comparisonJobList?.first()?.isActive == true }
-                        .collect {
-                            fileOneTimer = Timer.fromElapsedSeconds(it)
-                        }
                 }
-                screenModelScope.launch(Dispatchers.Default) {
-                    interval(Duration.ZERO, 1.seconds)
-                        .takeWhile { comparisonJobList?.get(1)?.isActive == true }
-                        .collect {
-                            fileTwoTimer = Timer.fromElapsedSeconds(it)
-                        }
-                }
-                comparisonJobList?.awaitAll()
-                comparisonJobList = null
+                jobs.awaitAll()
+                comparisonJobs = null
             }
         } else {
-            comparisonJobList?.forEach(Deferred<Unit>::cancel)
-            comparisonJobList = null
-            fileOneHashProgress = 0F
-            fileTwoHashProgress = 0F
+            comparisonJobs?.forEach(Deferred<Unit>::cancel)
+            comparisonJobs = null
+            files.forEach(FileHashState::resetProgress)
         }
     }
 
     fun onAlgorithmClick(algorithm: Algorithm) {
-        fileOneResultMap[algorithm]?.run {
-            fileOneResultMap[algorithm] = if (fileOneHashUppercase) uppercase() else lowercase()
-        }
-        fileTwoResultMap[algorithm]?.run {
-            fileTwoResultMap[algorithm] = if (fileTwoHashUppercase) uppercase() else lowercase()
-        }
-    }
-
-    fun areJobsActive() = (comparisonJobList?.count(Deferred<Unit>::isActive) ?: 0) <= 0
-
-    fun hashProgress(fileComparison: FileComparison): Float = when (fileComparison) {
-        FileComparison.One -> fileOneHashProgress
-        FileComparison.Two -> fileTwoHashProgress
-    }
-
-    fun timer(fileComparison: FileComparison): Timer = when (fileComparison) {
-        FileComparison.One -> fileOneTimer
-        FileComparison.Two -> fileTwoTimer
-    }
-
-    private fun selectFile(fileComparison: FileComparison) {
-        FileUtils.openFileDialogAndGetResult().also { file ->
-            if (file != null) {
-                if (fileComparison == FileComparison.One) {
-                    fileOneResultMap.clear()
-                    fileOne = file
-                } else if (fileComparison == FileComparison.Two) {
-                    fileTwoResultMap.clear()
-                    fileTwo = file
-                }
-            }
-        }
-    }
-
-    fun setDroppedFile(fileComparison: FileComparison, file: File?) {
-        if (fileComparison == FileComparison.One) {
-            fileOneResultMap.clear()
-            fileOne = file
-        } else if (fileComparison == FileComparison.Two) {
-            fileTwoResultMap.clear()
-            fileTwo = file
-        }
-    }
-
-    private fun switchHashCase(fileComparison: FileComparison) {
-        if (fileComparison == FileComparison.One) {
-            fileOneHashUppercase = !fileOneHashUppercase
-            fileOneResultMap[algorithm]?.run {
-                fileOneResultMap[algorithm] = if (fileOneHashUppercase) uppercase() else lowercase()
-            }
-        } else if (fileComparison == FileComparison.Two) {
-            fileTwoHashUppercase = !fileTwoHashUppercase
-            fileTwoResultMap[algorithm]?.run {
-                fileTwoResultMap[algorithm] = if (fileTwoHashUppercase) uppercase() else lowercase()
-            }
-        }
-    }
-
-    fun areHashesNotBlank(): Boolean {
-        return fileOneResultMap[algorithm]?.isNotBlank() == true && fileTwoResultMap[algorithm]?.isNotBlank() == true
-    }
-
-    enum class FileComparison {
-        One,
-        Two
-    }
-
-    @Composable
-    fun FileComparisonColumn(modifier: Modifier = Modifier, fileComparison: FileComparison) {
-        if (fileComparison == FileComparison.One) {
-            FileComparisonColumn(
-                modifier = modifier,
-                file = fileOne,
-                fileResultMap = fileOneResultMap,
-                isHashUppercase = fileOneHashUppercase,
-                fileComparison = fileComparison
-            )
-        } else if (fileComparison == FileComparison.Two) {
-            FileComparisonColumn(
-                modifier = modifier,
-                file = fileTwo,
-                fileResultMap = fileTwoResultMap,
-                isHashUppercase = fileTwoHashUppercase,
-                fileComparison = fileComparison
-            )
-        }
-    }
-
-    @Composable
-    private fun FileComparisonColumn(
-        modifier: Modifier = Modifier,
-        file: File?,
-        fileResultMap: SnapshotStateMap<Algorithm, String>,
-        isHashUppercase: Boolean,
-        fileComparison: FileComparison
-    ) {
-        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CommandButtonProjection(
-                contentModel = Command(
-                    text = "Select file",
-                    icon = Icons.Utility.folderOpen(),
-                    action = { selectFile(fileComparison) }
-                ),
-                presentationModel = CommandButtonPresentationModel(
-                    iconEnabledFilterStrategy = IconFilterStrategy.ThemedFollowText,
-                    iconActiveFilterStrategy = IconFilterStrategy.ThemedFollowText,
-                    textStyle = TextStyle(textAlign = TextAlign.Center)
-                )
-            ).project()
-            SelectionContainer {
-                Column {
-                    Icons.SystemIcon(modifier = Modifier.size(60.dp), file = file)
-                    Spacer(Modifier.height(10.dp))
-                    LabelProjection(
-                        contentModel = LabelContentModel(
-                            text = "Type: ${if (file != null) Files.probeContentType(file.toPath()) else ""}"
-                        )
-                    ).project()
-                    LabelProjection(
-                        contentModel = LabelContentModel(text = "Extension: ${file?.extension.orEmpty()}")
-                    ).project()
-                    LabelProjection(
-                        contentModel = LabelContentModel(
-                            text = "Size: ${if (file != null) FileUtils.getFormattedBytes(file.length()) else ""}"
-                        )
-                    ).project()
-                    LabelProjection(
-                        contentModel = LabelContentModel(text = "Path: ${file?.absolutePath.orEmpty()}")
-                    ).project()
-                }
-            }
-            HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
-            OutputTextFieldRow(
-                value = fileResultMap.getOrDefault(algorithm, ""),
-                isValueUppercase = isHashUppercase,
-                onCaseClick = { switchHashCase(fileComparison) }
-            )
-            HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
-            HashProgress(fileHashProgress = hashProgress(fileComparison), timer = timer(fileComparison))
-        }
+        files.forEach { it.recase(algorithm) }
     }
 }

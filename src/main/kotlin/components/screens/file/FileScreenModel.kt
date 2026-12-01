@@ -27,13 +27,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
 import com.appmattus.crypto.Algorithm
 import com.hoc081098.flowext.interval
 import components.Timer
-import components.screens.ParentComponent
 import helper.FileUtils
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.takeWhile
@@ -46,7 +44,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
-object FileScreenModel : ScreenModel {
+class FileScreenModel(private val scope: CoroutineScope, private val selectedAlgorithm: () -> Algorithm) {
     var comparisonHash by mutableStateOf("")
     var file: File? by mutableStateOf(null)
     var fileHashJob: Job? by mutableStateOf(null)
@@ -61,7 +59,7 @@ object FileScreenModel : ScreenModel {
     val footerText: String get() = fileFooterText(
         exception = exception,
         isHashing = fileHashJob?.isActive == true,
-        hasHash = resultMap[ParentComponent.algorithm] != null,
+        hasHash = resultMap[selectedAlgorithm()] != null,
         hasFile = file != null
     )
 
@@ -69,18 +67,18 @@ object FileScreenModel : ScreenModel {
         file?.let { file ->
             if (fileHashJob?.isActive != true) {
                 exception = null
-                screenModelScope.launch(Dispatchers.Default) {
+                scope.launch(Dispatchers.Default) {
                     interval(Duration.ZERO, 1.seconds)
                         .takeWhile { fileHashJob?.isActive == true }
                         .collect {
                             timer = Timer.fromElapsedSeconds(it)
                         }
                 }
-                fileHashJob = screenModelScope.launch(Dispatchers.IO) {
+                fileHashJob = scope.launch(Dispatchers.IO) {
                     instantBeforeHash = Clock.System.now()
                     Hashing.catchFileHashingExceptions(exceptionCallback = { exception = it }) {
-                        resultMap[ParentComponent.algorithm] = file.hash(
-                            algorithm = ParentComponent.algorithm,
+                        resultMap[selectedAlgorithm()] = file.hash(
+                            algorithm = selectedAlgorithm(),
                             hashProgressCallback = { hashProgress = it }
                         ).run { if (hashedTextUppercase) uppercase() else lowercase() }
                         instantAfterHash = Clock.System.now()
@@ -115,8 +113,8 @@ object FileScreenModel : ScreenModel {
 
     fun switchHashCase() {
         hashedTextUppercase = !hashedTextUppercase
-        resultMap[ParentComponent.algorithm]?.run {
-            resultMap[ParentComponent.algorithm] = if (hashedTextUppercase) uppercase() else lowercase()
+        resultMap[selectedAlgorithm()]?.run {
+            resultMap[selectedAlgorithm()] = if (hashedTextUppercase) uppercase() else lowercase()
         }
     }
 }

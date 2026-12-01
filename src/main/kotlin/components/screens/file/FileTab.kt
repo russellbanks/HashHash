@@ -40,7 +40,7 @@ import components.ComparisonTextFieldRow
 import components.ElapsedTimeResults
 import components.HashProgress
 import components.OutputTextFieldRow
-import components.screens.ParentComponent
+import application.LocalWindowModels
 import helper.ClipboardUtils
 import helper.fileDropTarget
 import org.pushingpixels.aurora.component.model.LabelContentModel
@@ -65,6 +65,8 @@ object FileTab : Tab {
     @OptIn(ExperimentalTime::class)
     @Composable
     override fun Content() {
+        val models = LocalWindowModels.current
+        val model = models.file
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
             decorationAreaType = AuroraSkin.decorationAreaType
         )
@@ -73,34 +75,34 @@ object FileTab : Tab {
                 .padding(16.dp)
                 .border(1.dp, Color.Gray, RoundedCornerShape(6.dp))
                 .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)
-                .fileDropTarget(FileScreenModel::setComponentFile),
+                .fileDropTarget(model::setComponentFile),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SelectFileRow(FileScreenModel::selectFile)
-            FileInfoRow(FileScreenModel.file)
-            HashButton(FileScreenModel.file, FileScreenModel.fileHashJob) { FileScreenModel.onCalculateClicked() }
+            SelectFileRow(model::selectFile)
+            FileInfoRow(model.file)
+            HashButton(model.file, model.fileHashJob) { model.onCalculateClicked() }
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
             OutputTextFieldRow(
-                value = FileScreenModel.resultMap.getOrDefault(ParentComponent.algorithm, ""),
-                isValueUppercase = FileScreenModel.hashedTextUppercase,
-                onCaseClick = FileScreenModel::switchHashCase
+                value = model.resultMap.getOrDefault(models.algorithm, ""),
+                isValueUppercase = model.hashedTextUppercase,
+                onCaseClick = model::switchHashCase
             )
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
             ComparisonTextFieldRow(
-                hashedOutput = FileScreenModel.resultMap.getOrDefault(ParentComponent.algorithm, ""),
-                comparisonHash = FileScreenModel.comparisonHash,
+                hashedOutput = model.resultMap.getOrDefault(models.algorithm, ""),
+                comparisonHash = model.comparisonHash,
                 onPasteClick = {
-                    ClipboardUtils.pastedHash()?.let { FileScreenModel.comparisonHash = it }
+                    ClipboardUtils.pastedHash()?.let { model.comparisonHash = it }
                 },
-                onClearClick = { FileScreenModel.comparisonHash = "" },
-                onTextFieldChange = { FileScreenModel.comparisonHash = it.filterNot(Char::isWhitespace) }
+                onClearClick = { model.comparisonHash = "" },
+                onTextFieldChange = { model.comparisonHash = it.filterNot(Char::isWhitespace) }
             )
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
-            HashProgress(fileHashProgress = FileScreenModel.hashProgress, timer = FileScreenModel.timer)
+            HashProgress(fileHashProgress = model.hashProgress, timer = model.timer)
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
             ElapsedTimeResults(
-                instantBeforeHash = FileScreenModel.instantBeforeHash,
-                instantAfterHash = FileScreenModel.instantAfterHash
+                instantBeforeHash = model.instantBeforeHash,
+                instantAfterHash = model.instantAfterHash
             )
         }
         LabelProjection(

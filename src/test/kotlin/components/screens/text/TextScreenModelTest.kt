@@ -20,14 +20,17 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.screens.text
 
+import application.WindowModels
 import com.appmattus.crypto.Algorithm
-import components.screens.ParentComponent
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,66 +38,59 @@ import kotlinx.coroutines.withTimeoutOrNull
 class TextScreenModelTest {
     private val md5OfAbc = "900150983cd24fb0d6963f7d28e17f72"
     private val sha256OfAbc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    private val originalAlgorithm = ParentComponent.algorithm
-
-    @BeforeTest
-    fun selectMd5() {
-        ParentComponent.algorithm = Algorithm.MD5
-    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val models = WindowModels(scope)
+    private val model = models.text
 
     @AfterTest
-    fun restoreGlobalState() = runBlocking {
-        TextScreenModel.clearText()
-        if (!TextScreenModel.hashedTextUppercase) TextScreenModel.toggleHashCase()
-        awaitHash("")
-        ParentComponent.algorithm = originalAlgorithm
+    fun cancelScope() {
+        scope.cancel()
     }
 
     /** Waits for the hash to settle on [expected], then returns the hash so the caller can assert on it. */
     private suspend fun awaitHash(expected: String): String {
         withTimeoutOrNull(5.seconds) {
-            while (TextScreenModel.givenTextHash != expected) delay(10.milliseconds)
+            while (model.givenTextHash != expected) delay(10.milliseconds)
         }
-        return TextScreenModel.givenTextHash
+        return model.givenTextHash
     }
 
     @Test
     fun `hash follows the latest typed text`() = runBlocking {
-        TextScreenModel.onTextChanged("a")
-        TextScreenModel.onTextChanged("ab")
-        TextScreenModel.onTextChanged("abc")
+        model.onTextChanged("a")
+        model.onTextChanged("ab")
+        model.onTextChanged("abc")
 
         assertEquals(md5OfAbc.uppercase(), awaitHash(md5OfAbc.uppercase()))
     }
 
     @Test
     fun `toggling case re-cases the hash`() = runBlocking {
-        TextScreenModel.onTextChanged("abc")
+        model.onTextChanged("abc")
         awaitHash(md5OfAbc.uppercase())
 
-        TextScreenModel.toggleHashCase()
+        model.toggleHashCase()
 
         assertEquals(md5OfAbc, awaitHash(md5OfAbc))
     }
 
     @Test
     fun `clearing text clears the hash`() = runBlocking {
-        TextScreenModel.onTextChanged("abc")
+        model.onTextChanged("abc")
         awaitHash(md5OfAbc.uppercase())
 
-        TextScreenModel.clearText()
+        model.clearText()
 
         assertEquals("", awaitHash(""))
-        assertEquals("", TextScreenModel.givenText)
+        assertEquals("", model.givenText)
     }
 
     @Test
     fun `changing algorithm re-hashes with the new algorithm`() = runBlocking {
-        TextScreenModel.onTextChanged("abc")
+        model.onTextChanged("abc")
         awaitHash(md5OfAbc.uppercase())
 
-        ParentComponent.algorithm = Algorithm.SHA_256
-        TextScreenModel.onAlgorithmClick(Algorithm.SHA_256)
+        models.selectAlgorithm(Algorithm.SHA_256)
 
         assertEquals(sha256OfAbc.uppercase(), awaitHash(sha256OfAbc.uppercase()))
     }

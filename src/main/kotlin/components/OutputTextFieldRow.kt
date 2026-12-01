@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import components.screens.ParentComponent
+import application.LocalWindowModels
 import helper.Icons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,9 +53,10 @@ import java.awt.datatransfer.StringSelection
 @Composable
 fun OutputTextFieldRow(value: String, isValueUppercase: Boolean, onCaseClick: () -> Unit) {
     val scope = rememberCoroutineScope(Dispatchers::Default)
+    val models = LocalWindowModels.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LabelProjection(
-            contentModel = LabelContentModel(text = "${ParentComponent.algorithm.algorithmName} Hash"),
+            contentModel = LabelContentModel(text = "${models.algorithm.algorithmName} Hash"),
             presentationModel = LabelPresentationModel(textStyle = TextStyle(fontSize = 15.sp))
         ).project()
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -80,9 +81,9 @@ fun OutputTextFieldRow(value: String, isValueUppercase: Boolean, onCaseClick: ()
                                 if (value.isNotBlank()) {
                                     val clipboard = Toolkit.getDefaultToolkit().systemClipboard
                                     clipboard.setContents(StringSelection(value), null)
-                                    ParentComponent.snackbarHostState.currentSnackbarData?.dismiss()
+                                    models.snackbarHostState.currentSnackbarData?.dismiss()
                                     scope.launch {
-                                        ParentComponent.snackbarHostState.showSnackbar("Copied to clipboard")
+                                        models.snackbarHostState.showSnackbar("Copied to clipboard")
                                     }
                                 }
                             }

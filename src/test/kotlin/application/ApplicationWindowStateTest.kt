@@ -18,15 +18,26 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
  */
 
-package components.screens
+package application
 
-import androidx.compose.material.SnackbarHostState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.appmattus.crypto.Algorithm
+import kotlin.test.Test
+import kotlin.test.assertSame
 
-object ParentComponent {
-    var algorithm: Algorithm by mutableStateOf(Algorithm.MD5)
-    var snackbarHostState: SnackbarHostState = SnackbarHostState()
+class ApplicationWindowStateTest {
+    @Test
+    fun `restart hands this window's models to the new window`() {
+        val models = WindowModels()
+        var newWindowModels: WindowModels? = null
+        var closedWindow: ApplicationWindowState? = null
+        val window = ApplicationWindowState(
+            models = models,
+            openNewWindow = { newWindowModels = it },
+            close = { closedWindow = it }
+        )
+
+        window.restart()
+
+        assertSame(models, newWindowModels)
+        assertSame(window, closedWindow)
+    }
 }

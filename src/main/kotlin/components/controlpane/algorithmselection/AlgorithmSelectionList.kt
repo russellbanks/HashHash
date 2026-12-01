@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.controlpane.algorithmselection
 
+import application.LocalWindowModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -43,15 +44,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.appmattus.crypto.Algorithm
 import components.controlpane.NestedAlgorithm
-import components.screens.ParentComponent
-import components.screens.compare.CompareFilesModel
-import components.screens.file.FileScreenModel
-import components.screens.text.TextScreenModel
 import org.pushingpixels.aurora.component.AuroraVerticalScrollbar
 import org.pushingpixels.aurora.component.ScrollBarSizingConstants
 
 @Composable
 fun AlgorithmSelectionList() {
+    val models = LocalWindowModels.current
     Box(Modifier.fillMaxWidth()) {
         val lazyListState = rememberLazyListState()
         LazyColumn(
@@ -65,33 +63,19 @@ fun AlgorithmSelectionList() {
                 if (item is Algorithm) {
                     AlgorithmBox(
                         item = item,
-                        algorithm = ParentComponent.algorithm,
+                        algorithm = models.algorithm,
                         index = index,
-                        onAlgorithmClick = {
-                            if (it != ParentComponent.algorithm) {
-                                ParentComponent.algorithm = it
-                                FileScreenModel.onAlgorithmClick(it)
-                                TextScreenModel.onAlgorithmClick(it)
-                                CompareFilesModel.onAlgorithmClick(it)
-                            }
-                        }
+                        onAlgorithmClick = models::selectAlgorithm
                     )
                 } else if (item is NestedAlgorithm) {
                     var nestedVisibility by rememberSaveable { mutableStateOf(false) }
                     DropDownAlgorithmBox(item = item, index = index, onClick = { nestedVisibility = !nestedVisibility })
                     AnimatedVisibility(visible = nestedVisibility) {
                         NestedAlgorithmLazyColumn(
-                            algorithm = ParentComponent.algorithm,
+                            algorithm = models.algorithm,
                             item = item,
                             itemIndex = index,
-                            onAlgorithmClick = {
-                                if (it != ParentComponent.algorithm) {
-                                    ParentComponent.algorithm = it
-                                    FileScreenModel.onAlgorithmClick(it)
-                                    TextScreenModel.onAlgorithmClick(it)
-                                    CompareFilesModel.onAlgorithmClick(it)
-                                }
-                            }
+                            onAlgorithmClick = models::selectAlgorithm
                         )
                     }
                 }

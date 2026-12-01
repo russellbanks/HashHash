@@ -54,8 +54,6 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -129,20 +127,14 @@ object CompareFilesModel : ScreenModel, Klogging {
                     interval(Duration.ZERO, 1.seconds)
                         .takeWhile { comparisonJobList?.first()?.isActive == true }
                         .collect {
-                            fileOneTimer = Timer(
-                                minutes = it.toDuration(DurationUnit.SECONDS).inWholeMinutes,
-                                seconds = it
-                            )
+                            fileOneTimer = Timer.fromElapsedSeconds(it)
                         }
                 }
                 screenModelScope.launch(Dispatchers.Default) {
                     interval(Duration.ZERO, 1.seconds)
                         .takeWhile { comparisonJobList?.get(1)?.isActive == true }
                         .collect {
-                            fileTwoTimer = Timer(
-                                minutes = it.toDuration(DurationUnit.SECONDS).inWholeMinutes,
-                                seconds = it
-                            )
+                            fileTwoTimer = Timer.fromElapsedSeconds(it)
                         }
                 }
                 comparisonJobList?.awaitAll()

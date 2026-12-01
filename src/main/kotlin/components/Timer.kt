@@ -20,4 +20,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components
 
-data class Timer(val minutes: Long, val seconds: Long)
+import kotlin.time.Duration.Companion.seconds
+
+data class Timer(val minutes: Long, val seconds: Long) {
+    companion object {
+        private const val SECONDS_PER_MINUTE = 60
+
+        fun fromElapsedSeconds(elapsedSeconds: Long): Timer {
+            val elapsed = elapsedSeconds.seconds
+            return Timer(minutes = elapsed.inWholeMinutes, seconds = elapsed.inWholeSeconds % SECONDS_PER_MINUTE)
+        }
+    }
+}

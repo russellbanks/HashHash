@@ -76,6 +76,13 @@ dependencies {
 
     // Window Styler - https://github.com/MayakaApps/ComposeWindowStyler
     implementation(libs.windowstyler)
+
+    // Kotlin Test (JUnit 5) - https://kotlinlang.org/api/core/kotlin-test
+    testImplementation(libs.kotlin.test)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.withType<KotlinCompile> {

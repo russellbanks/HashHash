@@ -42,10 +42,8 @@ import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
-import kotlin.time.toDuration
 
 @OptIn(ExperimentalTime::class)
 object FileScreenModel : ScreenModel {
@@ -75,7 +73,7 @@ object FileScreenModel : ScreenModel {
                     interval(Duration.ZERO, 1.seconds)
                         .takeWhile { fileHashJob?.isActive == true }
                         .collect {
-                            timer = Timer(minutes = it.toDuration(DurationUnit.SECONDS).inWholeMinutes, seconds = it)
+                            timer = Timer.fromElapsedSeconds(it)
                         }
                 }
                 fileHashJob = screenModelScope.launch(Dispatchers.IO) {

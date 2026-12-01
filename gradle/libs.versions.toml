@@ -42,6 +42,8 @@ jsystemthemedetector = { module = "com.github.Dansoftowner:jSystemThemeDetector"
 
 klogging-jvm = { module = "io.klogging:klogging-jvm", version.ref = "klogging" }
 
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
+
 kotlincsv = { module = "com.github.doyaaaaaken:kotlin-csv", version.ref = "kotlin-csv" }
 
 ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }

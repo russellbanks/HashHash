@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import application.ApplicationState
+import application.LocalWindowModels
 import cafe.adriel.voyager.navigator.tab.CurrentTab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import com.mayakapps.compose.windowstyler.WindowBackdrop
@@ -78,26 +80,28 @@ fun hashHashApplication() = auroraApplication {
                     backdropType = WindowBackdrop.Mica,
                     frameStyle = WindowFrameStyle(cornerPreference = WindowCornerHandler.windowCorner)
                 )
-                TabNavigator(FileTab) { tabNavigator ->
-                    this.window.minimumSize = Dimension(Window.MIN_WINDOW_WIDTH, Window.MIN_WINDOW_HEIGHT)
-                    Box {
-                        Column {
-                            Toolbar()
-                            Tabs(tabNavigator)
-                            Row(Modifier.fillMaxSize().weight(1f)) {
-                                ControlPane()
-                                VerticalSeparatorProjection().project(Modifier.fillMaxHeight())
-                                Box {
-                                    CurrentTab()
+                CompositionLocalProvider(LocalWindowModels provides window.models) {
+                    TabNavigator(FileTab) { tabNavigator ->
+                        this.window.minimumSize = Dimension(Window.MIN_WINDOW_WIDTH, Window.MIN_WINDOW_HEIGHT)
+                        Box {
+                            Column {
+                                Toolbar()
+                                Tabs(tabNavigator)
+                                Row(Modifier.fillMaxSize().weight(1f)) {
+                                    ControlPane()
+                                    VerticalSeparatorProjection().project(Modifier.fillMaxHeight())
+                                    Box {
+                                        CurrentTab()
+                                    }
                                 }
+                                Footer()
                             }
-                            Footer()
+                            Snackbar()
+                            TranslucentDialogOverlay()
+                            UpdateAvailableDialog()
+                            SettingsDialog(window)
+                            AboutDialog()
                         }
-                        Snackbar()
-                        TranslucentDialogOverlay()
-                        UpdateAvailableDialog()
-                        SettingsDialog(window)
-                        AboutDialog()
                     }
                 }
             }

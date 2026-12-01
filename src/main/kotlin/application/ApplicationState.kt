@@ -30,13 +30,14 @@ object ApplicationState {
         windows += windowState()
     }
 
-    private fun openNewWindow() {
-        windows += windowState()
+    private fun openNewWindow(models: WindowModels) {
+        windows += windowState(models)
     }
 
-    private fun windowState() = ApplicationWindowState(
+    private fun windowState(models: WindowModels = WindowModels()) = ApplicationWindowState(
+        models = models,
         openNewWindow = ::openNewWindow,
-        windows::remove
+        close = windows::remove
     )
 
     fun exitApplication(auroraApplicationScope: AuroraApplicationScope) {

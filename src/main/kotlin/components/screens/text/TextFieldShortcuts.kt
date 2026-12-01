@@ -31,7 +31,7 @@ import org.pushingpixels.aurora.component.model.Command
 import org.pushingpixels.aurora.component.projection.CommandButtonProjection
 
 @Composable
-fun TextFieldShortcuts() {
+fun TextFieldShortcuts(model: TextScreenModel) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(4.dp),
         horizontalArrangement = Arrangement.Center
@@ -40,7 +40,7 @@ fun TextFieldShortcuts() {
             contentModel = Command(
                 text = "Uppercase",
                 action = {
-                    with(TextScreenModel) {
+                    with(model) {
                         givenText = givenText.uppercase()
                         hashGivenText()
                     }
@@ -51,7 +51,7 @@ fun TextFieldShortcuts() {
             contentModel = Command(
                 text = "Lowercase",
                 action = {
-                    with(TextScreenModel) {
+                    with(model) {
                         givenText = givenText.lowercase()
                         hashGivenText()
                     }
@@ -61,7 +61,7 @@ fun TextFieldShortcuts() {
         CommandButtonProjection(
             contentModel = Command(
                 text = "Clear text area",
-                action = TextScreenModel::clearText
+                action = model::clearText
             )
         ).project(Modifier.fillMaxWidth())
     }

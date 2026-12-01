@@ -26,7 +26,11 @@ import androidx.compose.runtime.setValue
 import preferences.titlebar.TitleBarHandler
 import preferences.windowcorner.WindowCornerHandler
 
-class ApplicationWindowState(val openNewWindow: () -> Unit, private val close: (ApplicationWindowState) -> Unit) {
+class ApplicationWindowState(
+    val models: WindowModels,
+    private val openNewWindow: (WindowModels) -> Unit,
+    private val close: (ApplicationWindowState) -> Unit
+) {
     private val titleBar = TitleBarHandler.titleBar
 
     private val windowCorner = WindowCornerHandler.windowCorner
@@ -42,8 +46,11 @@ class ApplicationWindowState(val openNewWindow: () -> Unit, private val close: (
         return needsRestarting
     }
 
+    /**
+     * Replaces this window with a new one, which keeps this window's [models] so nothing the user entered is lost.
+     */
     fun restart() {
-        openNewWindow()
+        openNewWindow(models)
         close()
     }
 

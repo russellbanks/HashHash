@@ -24,19 +24,15 @@ import Hashing.hash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import cafe.adriel.voyager.core.model.ScreenModel
 import com.appmattus.crypto.Algorithm
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
-import components.screens.ParentComponent
 import helper.FileUtils
 import helper.LatestOnly
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import org.lwjgl.BufferUtils
 import org.lwjgl.system.MemoryUtil
 
-object TextScreenModel : ScreenModel {
+class TextScreenModel(scope: CoroutineScope, private val selectedAlgorithm: () -> Algorithm) {
     var givenText by mutableStateOf("")
     var givenTextHash by mutableStateOf("")
     var comparisonHash by mutableStateOf("")
@@ -50,12 +46,12 @@ object TextScreenModel : ScreenModel {
     var selectedDelimiter by mutableStateOf(Delimiter.NewLine)
 
     val footerText: String get() = if (exception != null) {
-        "${ParentComponent.algorithm.algorithmName}: ${exception?.localizedMessage?.replaceFirstChar(Char::titlecaseChar)}"
+        "${selectedAlgorithm().algorithmName}: ${exception?.localizedMessage?.replaceFirstChar(Char::titlecaseChar)}"
     } else {
         ""
     }
 
-    private val latestHash = LatestOnly<Result<String>>(CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
+    private val latestHash = LatestOnly<Result<String>>(scope) {
         it.onSuccess { hash -> givenTextHash = hash }
             .onFailure { throwable -> if (throwable is Exception) exception = throwable else throw throwable }
     }
@@ -64,7 +60,7 @@ object TextScreenModel : ScreenModel {
      * Hashes the current text in the background. If the text, algorithm or case changes before the hash finishes, its
      * result is discarded in favour of the newer one.
      */
-    fun hashGivenText(algorithm: Algorithm = ParentComponent.algorithm) {
+    fun hashGivenText(algorithm: Algorithm = selectedAlgorithm()) {
         val text = givenText
         val uppercase = hashedTextUppercase
         latestHash.submit {
@@ -113,7 +109,7 @@ object TextScreenModel : ScreenModel {
             csvWriter().openAsync(path) {
                 lineByLineRows(
                     lines = lines,
-                    algorithm = ParentComponent.algorithm,
+                    algorithm = selectedAlgorithm(),
                     includeSourceText = includeSourceText,
                     ignoreEmptyLines = ignoreEmptyLines,
                     uppercase = isTextLineByLineUppercase

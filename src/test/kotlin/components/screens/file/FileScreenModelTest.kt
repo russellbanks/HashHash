@@ -20,30 +20,25 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.screens.file
 
+import application.WindowModels
 import java.io.File
 import kotlin.io.path.createTempFile
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class FileScreenModelTest {
-    @BeforeTest
-    fun setMainDispatcher() {
-        // Voyager's screenModelScope is built on Dispatchers.Main, which has no platform implementation in unit tests
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val model = WindowModels(scope).file
 
     @AfterTest
-    fun resetMainDispatcher() {
-        Dispatchers.resetMain()
+    fun cancelScope() {
+        scope.cancel()
     }
 
     private fun existingFile() = createTempFile().toFile().apply {
@@ -54,9 +49,9 @@ class FileScreenModelTest {
     private fun missingFile() = existingFile().let { File(it.parentFile, "${it.name}-missing") }
 
     private suspend fun hash(file: File) {
-        FileScreenModel.setComponentFile(file)
-        FileScreenModel.onCalculateClicked()
-        FileScreenModel.fileHashJob?.join()
+        model.setComponentFile(file)
+        model.onCalculateClicked()
+        model.fileHashJob?.join()
     }
 
     @Test
@@ -66,16 +61,16 @@ class FileScreenModelTest {
 
         hash(existingFile)
 
-        assertEquals("Done!", FileScreenModel.footerText)
+        assertEquals("Done!", model.footerText)
     }
 
     @Test
     fun `choosing a new file clears the error from an earlier failed hash`() = runBlocking {
         hash(missingFile())
 
-        FileScreenModel.setComponentFile(existingFile())
+        model.setComponentFile(existingFile())
 
-        assertEquals("No hash", FileScreenModel.footerText)
+        assertEquals("No hash", model.footerText)
     }
 
     @Test

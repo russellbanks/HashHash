@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.screens.text
 
+import application.LocalWindowModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +77,8 @@ object TextTab : Tab {
 
     @Composable
     override fun Content() {
+        val models = LocalWindowModels.current
+        val model = models.text
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
             decorationAreaType = AuroraSkin.decorationAreaType
         )
@@ -86,15 +89,15 @@ object TextTab : Tab {
         ) {
             Column {
                 LabelProjection(
-                    contentModel = LabelContentModel(text = TextScreenModel.characterCountAsString())
+                    contentModel = LabelContentModel(text = model.characterCountAsString())
                 ).project(Modifier.align(Alignment.End))
                 TextFieldStringProjection(
                     contentModel = TextFieldStringContentModel(
-                        value = TextScreenModel.givenText,
-                        onValueChange = TextScreenModel::onTextChanged
+                        value = model.givenText,
+                        onValueChange = model::onTextChanged
                     )
                 ).project(Modifier.fillMaxWidth().fillMaxHeight(0.4f).padding(horizontal = 4.dp))
-                TextFieldShortcuts()
+                TextFieldShortcuts(model)
             }
             Box {
                 Column(Modifier.padding(top = 10.dp).border(1.dp, Color.Gray, RoundedCornerShape(6.dp)).padding(20.dp)) {
@@ -105,15 +108,15 @@ object TextTab : Tab {
                                     text = "Hash text line-by-line",
                                     extraText = "test",
                                     action = {
-                                        if (TextScreenModel.givenText.isNotEmpty()) {
-                                            scope.launch { TextScreenModel.hashTextLineByLine(TextScreenModel.givenText) }
+                                        if (model.givenText.isNotEmpty()) {
+                                            scope.launch { model.hashTextLineByLine(model.givenText) }
                                         } else {
-                                            TextScreenModel.isTextLineByLineErrorVisible = true
+                                            model.isTextLineByLineErrorVisible = true
                                         }
                                     }
                                 )
                             ).project()
-                            AnimatedVisibility(visible = TextScreenModel.isTextLineByLineErrorVisible) {
+                            AnimatedVisibility(visible = model.isTextLineByLineErrorVisible) {
                                 LabelProjection(
                                     contentModel = LabelContentModel(text = "No text entered")
                                 ).project()
@@ -122,7 +125,7 @@ object TextTab : Tab {
                         CommandButtonProjection(
                             contentModel = Command(
                                 text = "Hash file line-by-line",
-                                action = { scope.launch { TextScreenModel.hashFileLineByLine() } }
+                                action = { scope.launch { model.hashFileLineByLine() } }
                             )
                         ).project()
                         Row {
@@ -132,9 +135,9 @@ object TextTab : Tab {
                             ComboBoxProjection(
                                 contentModel = ComboBoxContentModel(
                                     items = Delimiter.entries,
-                                    selectedItem = TextScreenModel.selectedDelimiter,
+                                    selectedItem = model.selectedDelimiter,
                                     onTriggerItemSelectedChange = {
-                                        TextScreenModel.selectedDelimiter = it
+                                        model.selectedDelimiter = it
                                     }
                                 ),
                                 presentationModel = ComboBoxPresentationModel(
@@ -147,22 +150,22 @@ object TextTab : Tab {
                         CheckBoxProjection(
                             contentModel = SelectorContentModel(
                                 text = "Ignore empty lines",
-                                selected = TextScreenModel.ignoreEmptyLines,
-                                onClick = { TextScreenModel.ignoreEmptyLines = !TextScreenModel.ignoreEmptyLines }
+                                selected = model.ignoreEmptyLines,
+                                onClick = { model.ignoreEmptyLines = !model.ignoreEmptyLines }
                             )
                         ).project()
                         CheckBoxProjection(
                             contentModel = SelectorContentModel(
                                 text = "Uppercase hash",
-                                selected = TextScreenModel.isTextLineByLineUppercase,
-                                onClick = { TextScreenModel.isTextLineByLineUppercase = !TextScreenModel.isTextLineByLineUppercase }
+                                selected = model.isTextLineByLineUppercase,
+                                onClick = { model.isTextLineByLineUppercase = !model.isTextLineByLineUppercase }
                             )
                         ).project()
                         CheckBoxProjection(
                             contentModel = SelectorContentModel(
                                 text = "Include source text in output",
-                                selected = TextScreenModel.includeSourceText,
-                                onClick = { TextScreenModel.includeSourceText = !TextScreenModel.includeSourceText }
+                                selected = model.includeSourceText,
+                                onClick = { model.includeSourceText = !model.includeSourceText }
                             )
                         ).project()
                     }
@@ -173,18 +176,18 @@ object TextTab : Tab {
                 ).project(Modifier.padding(horizontal = 10.dp).background(backgroundColorTokens.containerSurface))
             }
             OutputTextFieldRow(
-                value = TextScreenModel.givenTextHash,
-                isValueUppercase = TextScreenModel.hashedTextUppercase,
-                onCaseClick = TextScreenModel::toggleHashCase
+                value = model.givenTextHash,
+                isValueUppercase = model.hashedTextUppercase,
+                onCaseClick = model::toggleHashCase
             )
             ComparisonTextFieldRow(
-                hashedOutput = TextScreenModel.givenTextHash,
-                comparisonHash = TextScreenModel.comparisonHash,
+                hashedOutput = model.givenTextHash,
+                comparisonHash = model.comparisonHash,
                 onPasteClick = {
-                    ClipboardUtils.pastedHash()?.let { TextScreenModel.comparisonHash = it }
+                    ClipboardUtils.pastedHash()?.let { model.comparisonHash = it }
                 },
-                onClearClick = { TextScreenModel.comparisonHash = "" },
-                onTextFieldChange = { TextScreenModel.comparisonHash = it.filterNot(Char::isWhitespace) }
+                onClearClick = { model.comparisonHash = "" },
+                onTextFieldChange = { model.comparisonHash = it.filterNot(Char::isWhitespace) }
             )
         }
         LabelProjection(

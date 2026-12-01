@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import components.screens.ParentComponent
+import application.LocalWindowModels
 import helper.Icons
 import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.projection.LabelProjection
@@ -42,7 +42,7 @@ import org.pushingpixels.aurora.theming.AuroraSkin
 fun BoxScope.Snackbar() {
     SnackbarHost(
         modifier = Modifier.align(Alignment.BottomCenter).padding(50.dp),
-        hostState = ParentComponent.snackbarHostState,
+        hostState = LocalWindowModels.current.snackbarHostState,
         snackbar = { snackbarData: SnackbarData ->
             val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
                 decorationAreaType = AuroraSkin.decorationAreaType

@@ -24,13 +24,11 @@ import Hashing
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
 import com.appmattus.crypto.Algorithm
 import com.hoc081098.flowext.interval
-import components.screens.ParentComponent
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -38,8 +36,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 
-object CompareFilesModel : ScreenModel {
-    val algorithm get() = ParentComponent.algorithm
+class CompareFilesModel(private val scope: CoroutineScope, private val selectedAlgorithm: () -> Algorithm) {
+    val algorithm get() = selectedAlgorithm()
 
     val first = FileHashState()
     val second = FileHashState()
@@ -69,7 +67,7 @@ object CompareFilesModel : ScreenModel {
 
     fun onCalculateClicked() {
         if (!isComparing) {
-            screenModelScope.launch(Dispatchers.Default) {
+            scope.launch(Dispatchers.Default) {
                 val algorithm = algorithm
                 val jobs = files.map { file ->
                     async(Dispatchers.IO) { Hashing.catchFileHashingExceptions { file.hash(algorithm) } }

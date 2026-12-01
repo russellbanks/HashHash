@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.screens.compare
 
+import application.LocalWindowModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +67,8 @@ object CompareFilesTab : Tab {
 
     @Composable
     override fun Content() {
+        val models = LocalWindowModels.current
+        val model = models.compare
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
             decorationAreaType = AuroraSkin.decorationAreaType
         )
@@ -79,22 +82,22 @@ object CompareFilesTab : Tab {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FileComparisonColumn(
-                    state = CompareFilesModel.first,
-                    algorithm = CompareFilesModel.algorithm,
-                    modifier = Modifier.fillMaxWidth(0.5f).fileDropTarget(CompareFilesModel.first::select)
+                    state = model.first,
+                    algorithm = model.algorithm,
+                    modifier = Modifier.fillMaxWidth(0.5f).fileDropTarget(model.first::select)
                 )
                 FileComparisonColumn(
-                    state = CompareFilesModel.second,
-                    algorithm = CompareFilesModel.algorithm,
-                    modifier = Modifier.fillMaxWidth().fileDropTarget(CompareFilesModel.second::select)
+                    state = model.second,
+                    algorithm = model.algorithm,
+                    modifier = Modifier.fillMaxWidth().fileDropTarget(model.second::select)
                 )
             }
             CommandButtonProjection(
                 contentModel = Command(
-                    text = if (CompareFilesModel.isComparing) "Cancel" else "Compare",
+                    text = if (model.isComparing) "Cancel" else "Compare",
                     icon = Icons.Utility.microChip(),
-                    action = { CompareFilesModel.onCalculateClicked() },
-                    isActionEnabled = CompareFilesModel.first.file != null && CompareFilesModel.second.file != null
+                    action = { model.onCalculateClicked() },
+                    isActionEnabled = model.first.file != null && model.second.file != null
                 ),
                 presentationModel = CommandButtonPresentationModel(
                     iconDisabledFilterStrategy = IconFilterStrategy.ThemedFollowText,
@@ -102,8 +105,8 @@ object CompareFilesTab : Tab {
                     iconActiveFilterStrategy = IconFilterStrategy.ThemedFollowText
                 )
             ).project(Modifier.align(Alignment.CenterHorizontally).width(100.dp).height(30.dp))
-            AnimatedVisibility(modifier = Modifier.fillMaxWidth(), visible = CompareFilesModel.areHashesNotBlank()) {
-                val hashesMatch = CompareFilesModel.doHashesMatch
+            AnimatedVisibility(modifier = Modifier.fillMaxWidth(), visible = model.areHashesNotBlank()) {
+                val hashesMatch = model.doHashesMatch
                 LabelProjection(
                     contentModel = LabelContentModel(
                         text = if (hashesMatch) "Files match" else "Files do not match",

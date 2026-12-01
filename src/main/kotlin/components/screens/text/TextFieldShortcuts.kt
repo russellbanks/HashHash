@@ -61,12 +61,7 @@ fun TextFieldShortcuts() {
         CommandButtonProjection(
             contentModel = Command(
                 text = "Clear text area",
-                action = {
-                    with(TextScreenModel) {
-                        givenText = ""
-                        givenTextHash = ""
-                    }
-                }
+                action = TextScreenModel::clearText
             )
         ).project(Modifier.fillMaxWidth())
     }

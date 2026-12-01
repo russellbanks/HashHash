@@ -75,7 +75,7 @@ fun UpdateAvailableDialog() {
                         action = {
                             scope.launch {
                                 Browser.open(
-                                    GitHubImpl.latestRelease?.htmlUrl?.toURI()
+                                    GitHubImpl.latestRelease?.htmlUrl
                                         ?: URI(GitHubConstants.HashHash.Repository.RELEASES)
                                 )
                             }

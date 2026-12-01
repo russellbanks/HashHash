@@ -79,6 +79,7 @@ dependencies {
 
     // Kotlin Test (JUnit 5) - https://kotlinlang.org/api/core/kotlin-test
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.coroutines.test)
 }
 
 tasks.test {

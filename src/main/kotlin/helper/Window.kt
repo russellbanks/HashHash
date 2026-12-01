@@ -155,7 +155,7 @@ object Window {
                                 text = "Go to release notes",
                                 action = {
                                     Browser.open(
-                                        GitHubImpl.latestRelease?.htmlUrl?.toURI()
+                                        GitHubImpl.latestRelease?.htmlUrl
                                             ?: URI(GitHubConstants.HashHash.Repository.RELEASES)
                                     )
                                 }

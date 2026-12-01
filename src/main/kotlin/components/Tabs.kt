@@ -25,9 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabNavigator
-import components.screens.compare.CompareFilesTab
-import components.screens.file.FileTab
-import components.screens.text.TextTab
+import components.screens.hashHashTabs
 import org.pushingpixels.aurora.component.model.TabContentModel
 import org.pushingpixels.aurora.component.model.TabsContentModel
 import org.pushingpixels.aurora.component.model.TabsPresentationModel
@@ -38,19 +36,9 @@ import org.pushingpixels.aurora.theming.TabContentSeparatorKind
 fun Tabs(tabNavigator: TabNavigator = LocalTabNavigator.current) {
     TabsProjection(
         contentModel = TabsContentModel(
-            tabs = listOf(
-                TabContentModel(text = FileTab.options.title),
-                TabContentModel(text = TextTab.options.title),
-                TabContentModel(text = CompareFilesTab.options.title)
-            ),
-            selectedTabIndex = tabNavigator.current.options.index.toInt(),
-            onTriggerTabSelected = {
-                when (it) {
-                    0 -> tabNavigator.current = FileTab
-                    1 -> tabNavigator.current = TextTab
-                    2 -> tabNavigator.current = CompareFilesTab
-                }
-            }
+            tabs = hashHashTabs.map { TabContentModel(text = it.options.title) },
+            selectedTabIndex = hashHashTabs.indexOf(tabNavigator.current),
+            onTriggerTabSelected = { tabNavigator.current = hashHashTabs[it] }
         ),
         presentationModel = TabsPresentationModel(
             leadingMargin = 30.dp,

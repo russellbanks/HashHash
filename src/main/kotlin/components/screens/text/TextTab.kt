@@ -91,13 +91,7 @@ object TextTab : Tab {
                 TextFieldStringProjection(
                     contentModel = TextFieldStringContentModel(
                         value = TextScreenModel.givenText,
-                        onValueChange = {
-                            with(TextScreenModel) {
-                                givenText = it
-                                isTextLineByLineErrorVisible = false
-                                scope.launch { hashGivenText() }
-                            }
-                        }
+                        onValueChange = TextScreenModel::onTextChanged
                     )
                 ).project(Modifier.fillMaxWidth().fillMaxHeight(0.4f).padding(horizontal = 4.dp))
                 TextFieldShortcuts()
@@ -181,12 +175,7 @@ object TextTab : Tab {
             OutputTextFieldRow(
                 value = TextScreenModel.givenTextHash,
                 isValueUppercase = TextScreenModel.hashedTextUppercase,
-                onCaseClick = {
-                    with(TextScreenModel) {
-                        hashedTextUppercase = !hashedTextUppercase
-                        givenTextHash = givenTextHash.run { if (hashedTextUppercase) uppercase() else lowercase() }
-                    }
-                }
+                onCaseClick = TextScreenModel::toggleHashCase
             )
             ComparisonTextFieldRow(
                 hashedOutput = TextScreenModel.givenTextHash,

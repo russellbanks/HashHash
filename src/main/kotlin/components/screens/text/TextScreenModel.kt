@@ -29,6 +29,10 @@ import com.appmattus.crypto.Algorithm
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import components.screens.ParentComponent
 import helper.FileUtils
+import helper.LatestOnly
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.lwjgl.BufferUtils
 import org.lwjgl.system.MemoryUtil
 
@@ -51,21 +55,46 @@ object TextScreenModel : ScreenModel {
         ""
     }
 
+    private val latestHash = LatestOnly<Result<String>>(CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
+        it.onSuccess { hash -> givenTextHash = hash }
+            .onFailure { throwable -> if (throwable is Exception) exception = throwable else throw throwable }
+    }
+
+    /**
+     * Hashes the current text in the background. If the text, algorithm or case changes before the hash finishes, its
+     * result is discarded in favour of the newer one.
+     */
     fun hashGivenText(algorithm: Algorithm = ParentComponent.algorithm) {
-        try {
-            givenTextHash = if (givenText.isNotEmpty()) {
-                givenText.hash(algorithm).run {
-                    if (hashedTextUppercase) uppercase() else lowercase()
+        val text = givenText
+        val uppercase = hashedTextUppercase
+        latestHash.submit {
+            runCatching {
+                if (text.isEmpty()) {
+                    ""
+                } else {
+                    text.hash(algorithm).let { if (uppercase) it.uppercase() else it.lowercase() }
                 }
-            } else {
-                ""
             }
-        } catch (exception: Exception) {
-            this.exception = exception
         }
     }
 
     fun onAlgorithmClick(algorithm: Algorithm) = hashGivenText(algorithm)
+
+    fun onTextChanged(text: String) {
+        givenText = text
+        isTextLineByLineErrorVisible = false
+        hashGivenText()
+    }
+
+    fun toggleHashCase() {
+        hashedTextUppercase = !hashedTextUppercase
+        hashGivenText()
+    }
+
+    fun clearText() {
+        givenText = ""
+        hashGivenText()
+    }
 
     suspend fun hashTextLineByLine(text: String) {
         hashTextLineByLine(text.splitToSequence(selectedDelimiter.delimiter))

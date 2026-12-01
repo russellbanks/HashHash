@@ -41,7 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cafe.adriel.voyager.navigator.tab.Tab
+import application.WindowModels
+import components.screens.HashHashTab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import components.ComparisonTextFieldRow
 import components.OutputTextFieldRow
@@ -63,7 +64,9 @@ import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.component.projection.TextFieldStringProjection
 import org.pushingpixels.aurora.theming.AuroraSkin
 
-object TextTab : Tab {
+object TextTab : HashHashTab {
+    override fun footerText(models: WindowModels) = models.text.footerText
+
     private fun readResolve(): Any = TextTab
 
     override val options: TabOptions

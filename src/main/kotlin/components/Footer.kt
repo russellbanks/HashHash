@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import application.LocalWindowModels
+import components.screens.HashHashTab
 import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.DecorationAreaType
@@ -43,12 +44,7 @@ fun Footer() {
         Box(Modifier.fillMaxWidth().auroraBackground().padding(6.dp), contentAlignment = Alignment.Center) {
             LabelProjection(
                 contentModel = LabelContentModel(
-                    text = when (tabNavigator.current.options.index.toInt()) {
-                        0 -> models.file.footerText
-                        1 -> models.text.footerText
-                        2 -> models.compare.footerText
-                        else -> ""
-                    }
+                    text = (tabNavigator.current as? HashHashTab)?.footerText(models).orEmpty()
                 )
             ).project()
         }

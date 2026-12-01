@@ -34,7 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cafe.adriel.voyager.navigator.tab.Tab
+import application.WindowModels
+import components.screens.HashHashTab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import components.ComparisonTextFieldRow
 import components.ElapsedTimeResults
@@ -50,7 +51,9 @@ import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.AuroraSkin
 import kotlin.time.ExperimentalTime
 
-object FileTab : Tab {
+object FileTab : HashHashTab {
+    override fun footerText(models: WindowModels) = models.file.footerText
+
     private fun readResolve(): Any = FileTab
 
     override val options: TabOptions

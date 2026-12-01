@@ -40,7 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cafe.adriel.voyager.navigator.tab.Tab
+import application.WindowModels
+import components.screens.HashHashTab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import helper.Icons
 import helper.fileDropTarget
@@ -53,7 +54,9 @@ import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.AuroraSkin
 import org.pushingpixels.aurora.theming.IconFilterStrategy
 
-object CompareFilesTab : Tab {
+object CompareFilesTab : HashHashTab {
+    override fun footerText(models: WindowModels) = models.compare.footerText
+
     private fun readResolve(): Any = CompareFilesTab
 
     override val options: TabOptions

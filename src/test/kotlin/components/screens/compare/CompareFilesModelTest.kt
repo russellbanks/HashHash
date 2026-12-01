@@ -22,16 +22,59 @@ package components.screens.compare
 
 import com.appmattus.crypto.Algorithm
 import components.screens.ParentComponent
+import components.screens.compare.CompareFilesModel.FileComparison
+import java.io.File
+import kotlin.io.path.createTempFile
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CompareFilesModelTest {
     private val originalAlgorithm = ParentComponent.algorithm
 
+    @BeforeTest
+    fun setMainDispatcher() {
+        // Voyager's screenModelScope is built on Dispatchers.Main, which has no platform implementation in unit tests
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
     @AfterTest
-    fun restoreSelectedAlgorithm() {
+    fun restoreGlobalState() {
+        Dispatchers.resetMain()
         ParentComponent.algorithm = originalAlgorithm
+        CompareFilesModel.setDroppedFile(FileComparison.One, null)
+        CompareFilesModel.setDroppedFile(FileComparison.Two, null)
+    }
+
+    @Test
+    fun `each file reports its own hash progress`() = runBlocking {
+        val existingFile = createTempFile().toFile().apply {
+            writeText("hello")
+            deleteOnExit()
+        }
+        val missingFile = File(existingFile.parentFile, "${existingFile.name}-missing")
+        CompareFilesModel.setDroppedFile(FileComparison.One, missingFile)
+        CompareFilesModel.setDroppedFile(FileComparison.Two, existingFile)
+
+        CompareFilesModel.onCalculateClicked()
+        withTimeoutOrNull(5.seconds) {
+            while (CompareFilesModel.hashProgress(FileComparison.Two) < 1f) delay(10.milliseconds)
+        }
+
+        assertEquals(1f, CompareFilesModel.hashProgress(FileComparison.Two))
+        assertEquals(0f, CompareFilesModel.hashProgress(FileComparison.One))
     }
 
     @Test

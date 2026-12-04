@@ -21,10 +21,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package components.screens.compare
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,11 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draganddrop.DragAndDropEvent
-import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -48,8 +42,7 @@ import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import helper.Icons
-import java.awt.datatransfer.DataFlavor
-import java.io.File
+import helper.fileDropTarget
 import org.pushingpixels.aurora.component.model.Command
 import org.pushingpixels.aurora.component.model.CommandButtonPresentationModel
 import org.pushingpixels.aurora.component.model.LabelContentModel
@@ -71,7 +64,6 @@ object CompareFilesTab : Tab {
             )
         }
 
-    @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
     @Composable
     override fun Content() {
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
@@ -86,53 +78,23 @@ object CompareFilesTab : Tab {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CompareFilesModel.FileComparisonColumn(
-                    modifier = Modifier
-                        .fillMaxWidth(0.5f)
-                        .dragAndDropTarget(
-                            shouldStartDragAndDrop = { event ->
-                                event.awtTransferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)
-                            },
-                            target = object : DragAndDropTarget {
-                                override fun onDrop(event: DragAndDropEvent): Boolean {
-                                    val files = event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<File>
-                                    CompareFilesModel.setDroppedFile(
-                                        fileComparison = CompareFilesModel.FileComparison.One,
-                                        file = files.first()
-                                    )
-                                    return true
-                                }
-                            }
-                        ),
-                    fileComparison = CompareFilesModel.FileComparison.One
+                FileComparisonColumn(
+                    state = CompareFilesModel.first,
+                    algorithm = CompareFilesModel.algorithm,
+                    modifier = Modifier.fillMaxWidth(0.5f).fileDropTarget(CompareFilesModel.first::select)
                 )
-                CompareFilesModel.FileComparisonColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .dragAndDropTarget(
-                            shouldStartDragAndDrop = { event ->
-                                event.awtTransferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)
-                            },
-                            target = object : DragAndDropTarget {
-                                override fun onDrop(event: DragAndDropEvent): Boolean {
-                                    val files = event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<File>
-                                    CompareFilesModel.setDroppedFile(
-                                        fileComparison = CompareFilesModel.FileComparison.Two,
-                                        file = files.first()
-                                    )
-                                    return true
-                                }
-                            }
-                        ),
-                    fileComparison = CompareFilesModel.FileComparison.Two
+                FileComparisonColumn(
+                    state = CompareFilesModel.second,
+                    algorithm = CompareFilesModel.algorithm,
+                    modifier = Modifier.fillMaxWidth().fileDropTarget(CompareFilesModel.second::select)
                 )
             }
             CommandButtonProjection(
                 contentModel = Command(
-                    text = if (CompareFilesModel.areJobsActive()) "Compare" else "Cancel",
+                    text = if (CompareFilesModel.isComparing) "Cancel" else "Compare",
                     icon = Icons.Utility.microChip(),
                     action = { CompareFilesModel.onCalculateClicked() },
-                    isActionEnabled = CompareFilesModel.fileOne != null && CompareFilesModel.fileTwo != null
+                    isActionEnabled = CompareFilesModel.first.file != null && CompareFilesModel.second.file != null
                 ),
                 presentationModel = CommandButtonPresentationModel(
                     iconDisabledFilterStrategy = IconFilterStrategy.ThemedFollowText,

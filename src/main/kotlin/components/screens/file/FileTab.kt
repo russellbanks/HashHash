@@ -20,10 +20,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package components.screens.file
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,11 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draganddrop.DragAndDropEvent
-import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -48,13 +42,12 @@ import components.HashProgress
 import components.OutputTextFieldRow
 import components.screens.ParentComponent
 import helper.ClipboardUtils
+import helper.fileDropTarget
 import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.model.LabelPresentationModel
 import org.pushingpixels.aurora.component.projection.HorizontalSeparatorProjection
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.AuroraSkin
-import java.awt.datatransfer.DataFlavor
-import java.io.File
 import kotlin.time.ExperimentalTime
 
 object FileTab : Tab {
@@ -69,7 +62,7 @@ object FileTab : Tab {
             )
         }
 
-    @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class, ExperimentalTime::class)
+    @OptIn(ExperimentalTime::class)
     @Composable
     override fun Content() {
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
@@ -80,18 +73,7 @@ object FileTab : Tab {
                 .padding(16.dp)
                 .border(1.dp, Color.Gray, RoundedCornerShape(6.dp))
                 .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 16.dp)
-                .dragAndDropTarget(
-                    shouldStartDragAndDrop = { event ->
-                        event.awtTransferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)
-                    },
-                    target = object : DragAndDropTarget {
-                        override fun onDrop(event: DragAndDropEvent): Boolean {
-                            val files = event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<File>
-                            FileScreenModel.setComponentFile(files.first())
-                            return true
-                        }
-                    }
-                ),
+                .fileDropTarget(FileScreenModel::setComponentFile),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SelectFileRow(FileScreenModel::selectFile)

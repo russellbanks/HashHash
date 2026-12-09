@@ -29,35 +29,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import helper.FileUtils
-import helper.Icons
-import org.pushingpixels.aurora.component.model.LabelContentModel
-import org.pushingpixels.aurora.component.projection.LabelProjection
+import components.FileDetailLabels
+import components.FilePreviewImage
+import components.rememberFileInfo
 import java.io.File
-import java.nio.file.Files
 
 @Composable
 fun FileInfoRow(file: File?) {
+    val info = rememberFileInfo(file)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icons.SystemIcon(modifier = Modifier.size(60.dp), file = file)
+        FilePreviewImage(info?.preview, Modifier.size(60.dp))
         SelectionContainer {
             Column {
-                file?.let { file ->
-                    Files.probeContentType(file.toPath())?.let {
-                        LabelProjection(contentModel = LabelContentModel(text = "Type: $it")).project()
-                    }
-                }
-                LabelProjection(
-                    contentModel = LabelContentModel(text = "Extension: ${file?.extension.orEmpty()}")
-                ).project()
-                LabelProjection(
-                    contentModel = LabelContentModel(
-                        text = "Size: ${file?.let { FileUtils.getFormattedBytes(it.length()) }.orEmpty()}"
-                    )
-                ).project()
-                LabelProjection(
-                    contentModel = LabelContentModel(text = "Path: ${file?.absolutePath.orEmpty()}")
-                ).project()
+                FileDetailLabels(info)
             }
         }
     }

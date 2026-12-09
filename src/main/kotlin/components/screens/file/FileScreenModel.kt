@@ -26,11 +26,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.appmattus.crypto.Algorithm
 import com.hoc081098.flowext.interval
 import components.Timer
 import helper.FileUtils
+import helper.withCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,14 +52,24 @@ class FileScreenModel(private val scope: CoroutineScope, private val selectedAlg
     var instantBeforeHash: Instant? by mutableStateOf(null)
     var instantAfterHash: Instant? by mutableStateOf(null)
     var hashedTextUppercase by mutableStateOf(true)
-    var resultMap: SnapshotStateMap<Algorithm, String> = mutableStateMapOf()
+        private set
+
+    /**
+     * Each algorithm's hash as the hasher returned it. The selected case is only applied in [hash].
+     */
+    private val results = mutableStateMapOf<Algorithm, String>()
     var timer by mutableStateOf(Timer(minutes = 0L, seconds = 0L))
     private var exception: Exception? by mutableStateOf(null)
+
+    /**
+     * The file's hash for the selected algorithm in the selected case, or empty if it hasn't been hashed with it.
+     */
+    val hash: String get() = results[selectedAlgorithm()]?.withCase(hashedTextUppercase).orEmpty()
 
     val footerText: String get() = fileFooterText(
         exception = exception,
         isHashing = fileHashJob?.isActive == true,
-        hasHash = resultMap[selectedAlgorithm()] != null,
+        hasHash = results[selectedAlgorithm()] != null,
         hasFile = file != null
     )
 
@@ -77,10 +87,10 @@ class FileScreenModel(private val scope: CoroutineScope, private val selectedAlg
                 fileHashJob = scope.launch(Dispatchers.IO) {
                     instantBeforeHash = Clock.System.now()
                     Hashing.catchFileHashingExceptions(exceptionCallback = { exception = it }) {
-                        resultMap[selectedAlgorithm()] = file.hash(
+                        results[selectedAlgorithm()] = file.hash(
                             algorithm = selectedAlgorithm(),
                             hashProgressCallback = { hashProgress = it }
-                        ).run { if (hashedTextUppercase) uppercase() else lowercase() }
+                        )
                         instantAfterHash = Clock.System.now()
                     }
                     fileHashJob = null
@@ -93,12 +103,6 @@ class FileScreenModel(private val scope: CoroutineScope, private val selectedAlg
         }
     }
 
-    fun onAlgorithmClick(algorithm: Algorithm) {
-        resultMap[algorithm]?.run {
-            resultMap[algorithm] = if (hashedTextUppercase) uppercase() else lowercase()
-        }
-    }
-
     fun selectFile() {
         FileUtils.openFileDialogAndGetResult().also(::setComponentFile)
     }
@@ -106,16 +110,13 @@ class FileScreenModel(private val scope: CoroutineScope, private val selectedAlg
     fun setComponentFile(file: File?) {
         if (file != null && file != this@FileScreenModel.file) {
             exception = null
-            resultMap.clear()
+            results.clear()
             this@FileScreenModel.file = file
         }
     }
 
     fun switchHashCase() {
         hashedTextUppercase = !hashedTextUppercase
-        resultMap[selectedAlgorithm()]?.run {
-            resultMap[selectedAlgorithm()] = if (hashedTextUppercase) uppercase() else lowercase()
-        }
     }
 }
 

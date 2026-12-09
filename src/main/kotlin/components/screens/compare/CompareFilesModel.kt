@@ -89,8 +89,4 @@ class CompareFilesModel(private val scope: CoroutineScope, private val selectedA
             files.forEach(FileHashState::resetProgress)
         }
     }
-
-    fun onAlgorithmClick(algorithm: Algorithm) {
-        files.forEach { it.recase(algorithm) }
-    }
 }

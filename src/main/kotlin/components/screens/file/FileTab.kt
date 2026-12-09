@@ -68,8 +68,7 @@ object FileTab : HashHashTab {
     @OptIn(ExperimentalTime::class)
     @Composable
     override fun Content() {
-        val models = LocalWindowModels.current
-        val model = models.file
+        val model = LocalWindowModels.current.file
         val backgroundColorTokens = AuroraSkin.colors.getNeutralContainerTokens(
             decorationAreaType = AuroraSkin.decorationAreaType
         )
@@ -86,13 +85,13 @@ object FileTab : HashHashTab {
             HashButton(model.file, model.fileHashJob) { model.onCalculateClicked() }
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
             OutputTextFieldRow(
-                value = model.resultMap.getOrDefault(models.algorithm, ""),
+                value = model.hash,
                 isValueUppercase = model.hashedTextUppercase,
                 onCaseClick = model::switchHashCase
             )
             HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
             ComparisonTextFieldRow(
-                hashedOutput = model.resultMap.getOrDefault(models.algorithm, ""),
+                hashedOutput = model.hash,
                 comparisonHash = model.comparisonHash,
                 onPasteClick = {
                     ClipboardUtils.pastedHash()?.let { model.comparisonHash = it }

@@ -28,15 +28,27 @@ import com.appmattus.crypto.Algorithm
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import helper.FileUtils
 import helper.LatestOnly
+import helper.withCase
 import kotlinx.coroutines.CoroutineScope
 import org.lwjgl.BufferUtils
 import org.lwjgl.system.MemoryUtil
 
 class TextScreenModel(scope: CoroutineScope, private val selectedAlgorithm: () -> Algorithm) {
     var givenText by mutableStateOf("")
-    var givenTextHash by mutableStateOf("")
     var comparisonHash by mutableStateOf("")
     var hashedTextUppercase by mutableStateOf(true)
+        private set
+
+    /**
+     * The text's hash as the hasher returned it. The selected case is only applied in [givenTextHash].
+     */
+    private var rawHash by mutableStateOf("")
+
+    /**
+     * The text's hash in the selected case.
+     */
+    val givenTextHash: String get() = rawHash.withCase(hashedTextUppercase)
+
     private var exception: Exception? by mutableStateOf(null)
 
     var ignoreEmptyLines by mutableStateOf(true)
@@ -52,25 +64,18 @@ class TextScreenModel(scope: CoroutineScope, private val selectedAlgorithm: () -
     }
 
     private val latestHash = LatestOnly<Result<String>>(scope) {
-        it.onSuccess { hash -> givenTextHash = hash }
+        it.onSuccess { hash -> rawHash = hash }
             .onFailure { throwable -> if (throwable is Exception) exception = throwable else throw throwable }
     }
 
     /**
-     * Hashes the current text in the background. If the text, algorithm or case changes before the hash finishes, its
-     * result is discarded in favour of the newer one.
+     * Hashes the current text in the background. If the text or algorithm changes before the hash finishes, its result
+     * is discarded in favour of the newer one.
      */
     fun hashGivenText(algorithm: Algorithm = selectedAlgorithm()) {
         val text = givenText
-        val uppercase = hashedTextUppercase
         latestHash.submit {
-            runCatching {
-                if (text.isEmpty()) {
-                    ""
-                } else {
-                    text.hash(algorithm).let { if (uppercase) it.uppercase() else it.lowercase() }
-                }
-            }
+            runCatching { if (text.isEmpty()) "" else text.hash(algorithm) }
         }
     }
 
@@ -84,7 +89,6 @@ class TextScreenModel(scope: CoroutineScope, private val selectedAlgorithm: () -
 
     fun toggleHashCase() {
         hashedTextUppercase = !hashedTextUppercase
-        hashGivenText()
     }
 
     fun clearText() {

@@ -22,6 +22,7 @@ package components.screens.text
 
 import Hashing.hash
 import com.appmattus.crypto.Algorithm
+import helper.withCase
 
 /**
  * Builds the CSV rows (header first) for a line-by-line hash export.
@@ -37,7 +38,7 @@ fun lineByLineRows(
     lines
         .filterNot { ignoreEmptyLines && it.isEmpty() }
         .forEach { line ->
-            val hash = line.hash(algorithm).let { if (uppercase) it.uppercase() else it.lowercase() }
+            val hash = line.hash(algorithm).withCase(uppercase)
             yield(if (includeSourceText) listOf(line, hash) else listOf(hash))
         }
 }

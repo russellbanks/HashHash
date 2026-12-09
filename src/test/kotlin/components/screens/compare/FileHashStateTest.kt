@@ -29,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 
 class FileHashStateTest {
     private val md5OfAbc = "900150983cd24fb0d6963f7d28e17f72"
+    private val sha256OfAbc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 
     private fun stateWithAbcFile() = FileHashState().apply {
         select(createTempFile().toFile().apply {
@@ -61,15 +62,26 @@ class FileHashStateTest {
         val state = stateWithAbcFile()
         state.hash(Algorithm.MD5)
 
-        state.toggleCase(Algorithm.MD5)
+        state.toggleCase()
 
         assertEquals(md5OfAbc, state.result(Algorithm.MD5))
     }
 
     @Test
+    fun `toggling case applies to the hashes of every algorithm`() = runBlocking {
+        val state = stateWithAbcFile()
+        state.hash(Algorithm.MD5)
+        state.hash(Algorithm.SHA_256)
+
+        state.toggleCase()
+
+        assertEquals(sha256OfAbc, state.result(Algorithm.SHA_256))
+    }
+
+    @Test
     fun `hashing after toggling case uses the selected case`() = runBlocking {
         val state = stateWithAbcFile()
-        state.toggleCase(Algorithm.MD5)
+        state.toggleCase()
 
         state.hash(Algorithm.MD5)
 

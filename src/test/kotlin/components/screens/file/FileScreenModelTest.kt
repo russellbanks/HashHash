@@ -21,6 +21,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package components.screens.file
 
 import application.WindowModels
+import com.appmattus.crypto.Algorithm
 import java.io.File
 import kotlin.io.path.createTempFile
 import kotlin.test.AfterTest
@@ -34,12 +35,15 @@ import kotlinx.coroutines.runBlocking
 
 class FileScreenModelTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val model = WindowModels(scope).file
+    private val models = WindowModels(scope)
+    private val model = models.file
 
     @AfterTest
     fun cancelScope() {
         scope.cancel()
     }
+
+    private val md5OfHello = "5d41402abc4b2a76b9719d911017c592"
 
     private fun existingFile() = createTempFile().toFile().apply {
         writeText("hello")
@@ -71,6 +75,19 @@ class FileScreenModelTest {
         model.setComponentFile(existingFile())
 
         assertEquals("No hash", model.footerText)
+    }
+
+    @Test
+    fun `toggling case applies to hashes made with every algorithm`() = runBlocking {
+        val file = existingFile()
+        hash(file)
+        models.selectAlgorithm(Algorithm.SHA_256)
+        hash(file)
+
+        model.switchHashCase()
+        models.selectAlgorithm(Algorithm.MD5)
+
+        assertEquals(md5OfHello, model.hash)
     }
 
     @Test

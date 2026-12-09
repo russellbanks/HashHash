@@ -19,34 +19,41 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 import com.appmattus.crypto.Algorithm
+import helper.ThrottledProgress
 import io.klogging.Klogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 
 object Hashing : Klogging {
+    private const val READ_BUFFER_SIZE = 32_768
+
+    /**
+     * Hashes the file with [algorithm], reporting progress from 0 to 1 to [hashProgressCallback]. Progress is
+     * throttled by [ThrottledProgress], so there are at most about a thousand reports however large the file is.
+     */
     suspend fun File.hash(
         algorithm: Algorithm,
         hashProgressCallback: (Float) -> Unit = {}
-    ): String {
+    ): String = withContext(Dispatchers.IO) {
         val digest = algorithm.createDigest()
-        withContext(Dispatchers.IO) {
-            FileInputStream(this@hash).use {
-                val buffer = ByteArray(size = 32_768)
-                var bytesCount: Int
-
-                val totalRuns = ((length() / buffer.size) + 1).toFloat()
-                var count = 0
-                while (withContext(Dispatchers.IO) { it.read(buffer) }.also { bytesCount = it } != -1) {
-                    digest.update(buffer, 0, bytesCount)
-                    hashProgressCallback(count++ / totalRuns)
-                }
-                hashProgressCallback(count / totalRuns)
+        val progress = ThrottledProgress(totalBytes = length(), onProgress = hashProgressCallback)
+        hashProgressCallback(0f)
+        FileInputStream(this@hash).use { input ->
+            val buffer = ByteArray(READ_BUFFER_SIZE)
+            while (true) {
+                ensureActive()
+                val bytesCount = input.read(buffer)
+                if (bytesCount == -1) break
+                digest.update(buffer, 0, bytesCount)
+                progress.advance(bytesCount)
             }
         }
-        return buildHash(digest.digest())
+        progress.complete()
+        buildHash(digest.digest())
     }
 
     fun String.hash(algorithm: Algorithm) = buildHash(algorithm.hash(this))

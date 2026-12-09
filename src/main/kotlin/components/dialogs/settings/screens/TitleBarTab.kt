@@ -43,7 +43,7 @@ import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.model.LabelPresentationModel
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import preferences.titlebar.TitleBar
-import preferences.titlebar.TitleBarHandler
+import preferences.AppPreferences
 
 class TitleBarTab(private val window: ApplicationWindowState) : Tab {
     override val options: TabOptions
@@ -73,10 +73,10 @@ class TitleBarTab(private val window: ApplicationWindowState) : Tab {
                 items(TitleBar.entries) { titleBar ->
                     AuroraBoxWithHighlights(
                         modifier = Modifier.fillMaxWidth().padding(6.dp),
-                        selected = titleBar == TitleBarHandler.titleBar,
+                        selected = titleBar == AppPreferences.titleBar.value,
                         onClick = {
-                            if (TitleBarHandler.titleBar != titleBar) {
-                                TitleBarHandler.titleBar = titleBar
+                            if (AppPreferences.titleBar.value != titleBar) {
+                                AppPreferences.titleBar.value = titleBar
                                 window.checkWindowNeedsRestarting()
                             }
                         }

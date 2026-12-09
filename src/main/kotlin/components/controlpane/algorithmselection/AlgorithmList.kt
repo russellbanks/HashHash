@@ -23,7 +23,7 @@ package components.controlpane.algorithmselection
 import com.appmattus.crypto.Algorithm
 import components.controlpane.NestedAlgorithm
 import preferences.mode.Mode
-import preferences.mode.ModeHandler
+import preferences.AppPreferences
 
 object AlgorithmList {
 
@@ -250,5 +250,5 @@ object AlgorithmList {
         )
     )
 
-    fun getAlgorithmList() = if (ModeHandler.selectedMode == Mode.SIMPLE) simple else advanced
+    fun getAlgorithmList() = if (AppPreferences.mode.value == Mode.SIMPLE) simple else advanced
 }

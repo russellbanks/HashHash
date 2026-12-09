@@ -29,7 +29,7 @@ import org.pushingpixels.aurora.component.model.SelectorContentModel
 import org.pushingpixels.aurora.component.projection.CheckBoxProjection
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import preferences.mode.Mode
-import preferences.mode.ModeHandler
+import preferences.AppPreferences
 
 @Composable
 fun ModeSelector() {
@@ -44,11 +44,11 @@ fun ModeSelector() {
         CheckBoxProjection(
             contentModel = SelectorContentModel(
                 text = "",
-                selected = ModeHandler.selectedMode == Mode.SIMPLE,
-                onClick = {
-                    ModeHandler.mode = if (ModeHandler.selectedMode == Mode.SIMPLE) Mode.ADVANCED else Mode.SIMPLE
-                }
+                selected = AppPreferences.mode.value == Mode.SIMPLE,
+                onClick = { AppPreferences.mode.value = AppPreferences.mode.value.other }
             )
         ).project()
     }
 }
+
+private val Mode.other get() = if (this == Mode.SIMPLE) Mode.ADVANCED else Mode.SIMPLE

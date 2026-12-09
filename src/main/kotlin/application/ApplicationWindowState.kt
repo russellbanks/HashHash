@@ -23,25 +23,26 @@ package application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import preferences.titlebar.TitleBarHandler
-import preferences.windowcorner.WindowCornerHandler
+import com.mayakapps.compose.windowstyler.WindowCornerPreference
+import preferences.AppPreferences
+import preferences.titlebar.TitleBar
 
 class ApplicationWindowState(
     val models: WindowModels,
     private val openNewWindow: (WindowModels) -> Unit,
-    private val close: (ApplicationWindowState) -> Unit
+    private val close: (ApplicationWindowState) -> Unit,
+    /** The title bar this window was opened with. */
+    private val titleBar: TitleBar = AppPreferences.titleBar.value,
+    /** The window corners this window was opened with. */
+    private val windowCorner: WindowCornerPreference = AppPreferences.windowCorner.value
 ) {
-    private val titleBar = TitleBarHandler.titleBar
-
-    private val windowCorner = WindowCornerHandler.windowCorner
-
-    val titlePaneConfiguration = TitleBarHandler.auroraTitleBarConfiguration
+    val titlePaneConfiguration = titleBar.toAuroraTitlePane()
 
     var needsRestarting by mutableStateOf(false)
 
     fun checkWindowNeedsRestarting(): Boolean {
-        val titleBarChanged = titleBar != TitleBarHandler.titleBar
-        val windowCornerChanged = windowCorner != WindowCornerHandler.windowCorner
+        val titleBarChanged = titleBar != AppPreferences.titleBar.value
+        val windowCornerChanged = windowCorner != AppPreferences.windowCorner.value
         needsRestarting = titleBarChanged || windowCornerChanged
         return needsRestarting
     }

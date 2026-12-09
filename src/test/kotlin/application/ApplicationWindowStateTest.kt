@@ -20,8 +20,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package application
 
+import com.mayakapps.compose.windowstyler.WindowCornerPreference
 import kotlin.test.Test
 import kotlin.test.assertSame
+import preferences.titlebar.TitleBar
 
 class ApplicationWindowStateTest {
     @Test
@@ -32,7 +34,10 @@ class ApplicationWindowStateTest {
         val window = ApplicationWindowState(
             models = models,
             openNewWindow = { newWindowModels = it },
-            close = { closedWindow = it }
+            close = { closedWindow = it },
+            // Passed in so the test doesn't read, and so migrate, the user's saved settings
+            titleBar = TitleBar.Native,
+            windowCorner = WindowCornerPreference.DEFAULT
         )
 
         window.restart()

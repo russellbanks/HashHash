@@ -40,7 +40,7 @@ import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.model.LabelPresentationModel
 import org.pushingpixels.aurora.component.projection.LabelProjection
 import preferences.theme.Theme
-import preferences.theme.ThemeHandler
+import preferences.AppPreferences
 
 object ThemeTab : Tab {
     private fun readResolve(): Any = ThemeTab
@@ -66,10 +66,10 @@ object ThemeTab : Tab {
                 items(Theme.entries) { theme ->
                     AuroraBoxWithHighlights(
                         modifier = Modifier.fillMaxWidth().padding(6.dp),
-                        selected = theme == ThemeHandler.theme,
+                        selected = theme == AppPreferences.theme.value,
                         onClick = {
-                            if (ThemeHandler.theme != theme) {
-                                ThemeHandler.theme = theme
+                            if (AppPreferences.theme.value != theme) {
+                                AppPreferences.theme.value = theme
                             }
                         }
                     ) {

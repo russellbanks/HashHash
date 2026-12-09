@@ -20,7 +20,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 package preferences.titlebar
 
+import org.pushingpixels.aurora.window.AuroraWindowTitlePaneConfiguration
+import org.pushingpixels.aurora.window.AuroraWindowTitlePaneConfigurations
+
 enum class TitleBar {
     Custom,
-    Native
+    Native;
+
+    fun toAuroraTitlePane(): AuroraWindowTitlePaneConfiguration = when (this) {
+        Custom -> AuroraWindowTitlePaneConfigurations.AuroraPlain()
+        Native -> AuroraWindowTitlePaneConfigurations.System
+    }
 }

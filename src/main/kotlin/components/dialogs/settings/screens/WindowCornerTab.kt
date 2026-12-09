@@ -43,7 +43,7 @@ import org.pushingpixels.aurora.component.AuroraBoxWithHighlights
 import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.model.LabelPresentationModel
 import org.pushingpixels.aurora.component.projection.LabelProjection
-import preferences.windowcorner.WindowCornerHandler
+import preferences.AppPreferences
 
 class WindowCornerTab(private val window: ApplicationWindowState) : Tab {
     override val options: TabOptions
@@ -73,10 +73,10 @@ class WindowCornerTab(private val window: ApplicationWindowState) : Tab {
                 items(WindowCornerPreference.entries) { windowCornerPreference ->
                     AuroraBoxWithHighlights(
                         modifier = Modifier.fillMaxWidth().padding(6.dp),
-                        selected = windowCornerPreference == WindowCornerHandler.windowCorner,
+                        selected = windowCornerPreference == AppPreferences.windowCorner.value,
                         onClick = {
-                            if (WindowCornerHandler.windowCorner != windowCornerPreference) {
-                                WindowCornerHandler.windowCorner = windowCornerPreference
+                            if (AppPreferences.windowCorner.value != windowCornerPreference) {
+                                AppPreferences.windowCorner.value = windowCornerPreference
                                 window.checkWindowNeedsRestarting()
                             }
                         }

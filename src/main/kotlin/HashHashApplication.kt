@@ -55,8 +55,8 @@ import java.awt.Dimension
 import org.pushingpixels.aurora.component.projection.VerticalSeparatorProjection
 import org.pushingpixels.aurora.window.AuroraWindow
 import org.pushingpixels.aurora.window.auroraApplication
+import preferences.AppPreferences
 import preferences.theme.ThemeHandler
-import preferences.windowcorner.WindowCornerHandler
 
 fun hashHashApplication() = auroraApplication {
     val windowState = rememberWindowState(
@@ -78,7 +78,7 @@ fun hashHashApplication() = auroraApplication {
                 WindowStyle(
                     isDarkTheme = ThemeHandler.isDarkTheme,
                     backdropType = WindowBackdrop.Mica,
-                    frameStyle = WindowFrameStyle(cornerPreference = WindowCornerHandler.windowCorner)
+                    frameStyle = WindowFrameStyle(cornerPreference = AppPreferences.windowCorner.value)
                 )
                 CompositionLocalProvider(LocalWindowModels provides window.models) {
                     TabNavigator(FileTab) { tabNavigator ->

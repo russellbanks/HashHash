@@ -23,16 +23,8 @@ package helper
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toPainter
 import androidx.compose.ui.res.painterResource
-import coil3.compose.AsyncImage
 import io.klogging.Klogging
-import java.awt.AlphaComposite
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
-import javax.swing.Icon
-import javax.swing.filechooser.FileSystemView
 
 object Icons : Klogging {
 
@@ -48,59 +40,6 @@ object Icons : Klogging {
         contentDescription = null,
         modifier = modifier
     )
-
-    @Composable
-    fun SystemIcon(modifier: Modifier, file: File?) {
-        if (file != null) {
-            if (file.isImage()) {
-                AsyncImage(
-                    model = file.path,
-                    contentDescription = null,
-                    modifier = modifier,
-                )
-            } else {
-                SystemImage(modifier, file)
-            }
-        } else {
-            FileImage(modifier)
-        }
-    }
-
-    private fun File.isImage(): Boolean {
-        return try {
-            inputStream().use(ImageIO::read) != null
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    @Composable
-    private fun SystemImage(modifier: Modifier, file: File) {
-        val icon = getSystemIcon(file)
-        return if (icon != null) {
-            Image(
-                painter = icon.toBufferedImage().toPainter(),
-                contentDescription = null,
-                modifier = modifier
-            )
-        } else {
-            FileImage(modifier)
-        }
-    }
-
-    private fun getSystemIcon(file: File): Icon? {
-        return FileSystemView.getFileSystemView().getSystemIcon(file, /* width = */ 64, /* height = */ 64)
-    }
-
-    private fun Icon.toBufferedImage(): BufferedImage {
-        return BufferedImage(iconWidth, iconHeight, BufferedImage.TYPE_INT_ARGB).apply {
-            createGraphics().apply {
-                composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER)
-                paintIcon(null, this, 0, 0)
-                dispose()
-            }
-        }
-    }
 
     @Suppress("TooManyFunctions")
     object Utility {

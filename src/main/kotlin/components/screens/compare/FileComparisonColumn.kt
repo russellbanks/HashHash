@@ -33,22 +33,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.appmattus.crypto.Algorithm
+import components.FileDetailLabels
+import components.FilePreviewImage
 import components.HashProgress
 import components.OutputTextFieldRow
+import components.rememberFileInfo
 import helper.FileUtils
 import helper.Icons
-import java.nio.file.Files
 import org.pushingpixels.aurora.component.model.Command
 import org.pushingpixels.aurora.component.model.CommandButtonPresentationModel
-import org.pushingpixels.aurora.component.model.LabelContentModel
 import org.pushingpixels.aurora.component.projection.CommandButtonProjection
 import org.pushingpixels.aurora.component.projection.HorizontalSeparatorProjection
-import org.pushingpixels.aurora.component.projection.LabelProjection
 import org.pushingpixels.aurora.theming.IconFilterStrategy
 
 @Composable
 fun FileComparisonColumn(state: FileHashState, algorithm: Algorithm, modifier: Modifier = Modifier) {
-    val file = state.file
+    val info = rememberFileInfo(state.file)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CommandButtonProjection(
             contentModel = Command(
@@ -64,24 +64,9 @@ fun FileComparisonColumn(state: FileHashState, algorithm: Algorithm, modifier: M
         ).project()
         SelectionContainer {
             Column {
-                Icons.SystemIcon(modifier = Modifier.size(60.dp), file = file)
+                FilePreviewImage(info?.preview, Modifier.size(60.dp))
                 Spacer(Modifier.height(10.dp))
-                LabelProjection(
-                    contentModel = LabelContentModel(
-                        text = "Type: ${if (file != null) Files.probeContentType(file.toPath()) else ""}"
-                    )
-                ).project()
-                LabelProjection(
-                    contentModel = LabelContentModel(text = "Extension: ${file?.extension.orEmpty()}")
-                ).project()
-                LabelProjection(
-                    contentModel = LabelContentModel(
-                        text = "Size: ${if (file != null) FileUtils.getFormattedBytes(file.length()) else ""}"
-                    )
-                ).project()
-                LabelProjection(
-                    contentModel = LabelContentModel(text = "Path: ${file?.absolutePath.orEmpty()}")
-                ).project()
+                FileDetailLabels(info)
             }
         }
         HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())

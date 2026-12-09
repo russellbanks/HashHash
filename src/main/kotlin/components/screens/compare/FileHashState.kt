@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.appmattus.crypto.Algorithm
 import components.Timer
+import helper.withCase
 import java.io.File
 
 /**
@@ -45,9 +46,15 @@ class FileHashState {
     var timer by mutableStateOf(Timer(minutes = 0, seconds = 0))
         private set
 
+    /**
+     * Each algorithm's hash as the hasher returned it. The selected case is only applied when it is read.
+     */
     private val results = mutableStateMapOf<Algorithm, String>()
 
-    fun result(algorithm: Algorithm): String? = results[algorithm]
+    /**
+     * The [algorithm] hash in the selected case, or null if the file hasn't been hashed with it.
+     */
+    fun result(algorithm: Algorithm): String? = results[algorithm]?.withCase(isUppercase)
 
     /**
      * Selects [file], discarding the previous file's hashes, progress and timer.
@@ -63,7 +70,7 @@ class FileHashState {
      * Hashes the selected file with [algorithm], storing an empty result if no file is selected.
      */
     suspend fun hash(algorithm: Algorithm) {
-        results[algorithm] = file?.hash(algorithm) { progress = it }?.let(::cased).orEmpty()
+        results[algorithm] = file?.hash(algorithm) { progress = it }.orEmpty()
     }
 
     fun updateTimer(elapsedSeconds: Long) {
@@ -74,17 +81,7 @@ class FileHashState {
         progress = 0F
     }
 
-    fun toggleCase(algorithm: Algorithm) {
+    fun toggleCase() {
         isUppercase = !isUppercase
-        recase(algorithm)
     }
-
-    /**
-     * Re-applies the selected case to the stored [algorithm] hash.
-     */
-    fun recase(algorithm: Algorithm) {
-        results[algorithm]?.let { results[algorithm] = cased(it) }
-    }
-
-    private fun cased(hash: String) = if (isUppercase) hash.uppercase() else hash.lowercase()
 }

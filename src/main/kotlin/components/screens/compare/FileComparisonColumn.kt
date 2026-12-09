@@ -88,7 +88,7 @@ fun FileComparisonColumn(state: FileHashState, algorithm: Algorithm, modifier: M
         OutputTextFieldRow(
             value = state.result(algorithm).orEmpty(),
             isValueUppercase = state.isUppercase,
-            onCaseClick = { state.toggleCase(algorithm) }
+            onCaseClick = { state.toggleCase() }
         )
         HorizontalSeparatorProjection().project(Modifier.fillMaxWidth())
         HashProgress(fileHashProgress = state.progress, timer = state.timer)

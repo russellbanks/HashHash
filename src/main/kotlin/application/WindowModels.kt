@@ -47,14 +47,13 @@ class WindowModels(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Disp
     val compare = CompareFilesModel(scope) { algorithm }
 
     /**
-     * Selects [algorithm] and lets each screen update its output for it.
+     * Selects [algorithm] and re-hashes the text with it. The File and Compare screens look up their stored hash for
+     * the selected algorithm when they're displayed, so they need no update.
      */
     fun selectAlgorithm(algorithm: Algorithm) {
         if (algorithm == this.algorithm) return
         this.algorithm = algorithm
-        file.onAlgorithmClick(algorithm)
         text.onAlgorithmClick(algorithm)
-        compare.onAlgorithmClick(algorithm)
     }
 }
 

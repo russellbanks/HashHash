@@ -75,6 +75,16 @@ class TextScreenModelTest {
     }
 
     @Test
+    fun `toggling case changes the hash straight away without re-hashing`() = runBlocking {
+        model.onTextChanged("abc")
+        awaitHash(md5OfAbc.uppercase())
+
+        model.toggleHashCase()
+
+        assertEquals(md5OfAbc, model.givenTextHash)
+    }
+
+    @Test
     fun `clearing text clears the hash`() = runBlocking {
         model.onTextChanged("abc")
         awaitHash(md5OfAbc.uppercase())

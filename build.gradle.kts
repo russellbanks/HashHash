@@ -17,8 +17,10 @@ version = "1.13.0"
 repositories {
     google()
     mavenCentral()
-    maven("https://jitpack.io")
-    maven("https://central.sonatype.com/repository/maven-snapshots/")
+    // Only for jSystemThemeDetector, whose recent versions aren't on Maven Central
+    maven("https://jitpack.io") {
+        content { includeGroup("com.github.Dansoftowner") }
+    }
 }
 
 dependencies {
@@ -56,9 +58,6 @@ dependencies {
 
     // Kotlin CSV - https://github.com/doyaaaaaken/kotlin-csv
     implementation(libs.kotlincsv)
-
-    // Ktor - https://github.com/ktorio/ktor
-    implementation(libs.ktor.client.java)
 
     // LWJGL - https://github.com/LWJGL/lwjgl3
     implementation(libs.lwjgl.core)

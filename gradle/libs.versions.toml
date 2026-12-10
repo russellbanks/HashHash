@@ -14,7 +14,6 @@ jsystemthemedetector = "3.9.1"
 klogging = "0.11.8"
 kotlin = "2.4.21"
 kotlin-csv = "1.10.0"
-ktor = "3.6.2"
 lwjgl = "3.4.3"
 slf4j = "2.0.20"
 voyager = "1.0.1"
@@ -46,8 +45,6 @@ klogging-jvm = { module = "io.klogging:klogging-jvm", version.ref = "klogging" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
 
 kotlincsv = { module = "com.github.doyaaaaaken:kotlin-csv", version.ref = "kotlin-csv" }
-
-ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
 
 lwjgl-core = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
 lwjgl-tinyfd = { module = "org.lwjgl:lwjgl-tinyfd", version.ref = "lwjgl" }

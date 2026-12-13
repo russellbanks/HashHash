@@ -21,14 +21,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package components.screens.compare
 
 import com.appmattus.crypto.Algorithm
+import components.Timer
 import components.screens.ParentComponent
-import components.screens.compare.CompareFilesModel.FileComparison
 import java.io.File
 import kotlin.io.path.createTempFile
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -45,36 +47,118 @@ class CompareFilesModelTest {
     private val originalAlgorithm = ParentComponent.algorithm
 
     @BeforeTest
-    fun setMainDispatcher() {
+    fun setUp() {
         // Voyager's screenModelScope is built on Dispatchers.Main, which has no platform implementation in unit tests
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        CompareFilesModel.first.select(null)
+        CompareFilesModel.second.select(null)
     }
 
     @AfterTest
     fun restoreGlobalState() {
+        // The model is a global object, so wait for this test's comparison to finish before the next test starts
+        runBlocking { awaitUntil { !CompareFilesModel.isComparing } }
         Dispatchers.resetMain()
         ParentComponent.algorithm = originalAlgorithm
-        CompareFilesModel.setDroppedFile(FileComparison.One, null)
-        CompareFilesModel.setDroppedFile(FileComparison.Two, null)
+        CompareFilesModel.first.select(null)
+        CompareFilesModel.second.select(null)
+    }
+
+    private fun tempFile(content: String) = createTempFile().toFile().apply {
+        writeText(content)
+        deleteOnExit()
+    }
+
+    private suspend fun awaitUntil(condition: () -> Boolean) {
+        withTimeoutOrNull(5.seconds) {
+            while (!condition()) delay(10.milliseconds)
+        }
+    }
+
+    /** Runs a comparison of two readable files and waits until it has fully finished. */
+    private suspend fun compare() {
+        CompareFilesModel.onCalculateClicked()
+        awaitUntil { CompareFilesModel.areHashesNotBlank() }
+        awaitUntil { !CompareFilesModel.isComparing }
+    }
+
+    @Test
+    fun `footer asks for files when none are selected`() {
+        assertEquals("No files selected", CompareFilesModel.footerText)
+    }
+
+    @Test
+    fun `footer asks for the second file when only the first is selected`() {
+        CompareFilesModel.first.select(tempFile("a"))
+
+        assertEquals("2nd file not selected", CompareFilesModel.footerText)
+    }
+
+    @Test
+    fun `footer asks for the first file when only the second is selected`() {
+        CompareFilesModel.second.select(tempFile("a"))
+
+        assertEquals("1st file not selected", CompareFilesModel.footerText)
+    }
+
+    @Test
+    fun `files with the same content match`() = runBlocking {
+        CompareFilesModel.first.select(tempFile("same"))
+        CompareFilesModel.second.select(tempFile("same"))
+
+        compare()
+
+        assertTrue(CompareFilesModel.areHashesNotBlank())
+        assertTrue(CompareFilesModel.doHashesMatch)
+        assertEquals("", CompareFilesModel.footerText)
+    }
+
+    @Test
+    fun `files with different content do not match`() = runBlocking {
+        CompareFilesModel.first.select(tempFile("one"))
+        CompareFilesModel.second.select(tempFile("two"))
+
+        compare()
+
+        assertTrue(CompareFilesModel.areHashesNotBlank())
+        assertFalse(CompareFilesModel.doHashesMatch)
+    }
+
+    @Test
+    fun `choosing a new file resets its progress and timer`() = runBlocking {
+        CompareFilesModel.first.select(tempFile("same"))
+        CompareFilesModel.second.select(tempFile("same"))
+        compare()
+
+        CompareFilesModel.first.select(tempFile("other"))
+
+        assertEquals(0f, CompareFilesModel.first.progress)
+        assertEquals(Timer(minutes = 0, seconds = 0), CompareFilesModel.first.timer)
+    }
+
+    @Test
+    fun `choosing a new file discards the previous comparison`() = runBlocking {
+        CompareFilesModel.first.select(tempFile("same"))
+        CompareFilesModel.second.select(tempFile("same"))
+        compare()
+
+        CompareFilesModel.second.select(tempFile("other"))
+
+        assertFalse(CompareFilesModel.areHashesNotBlank())
     }
 
     @Test
     fun `each file reports its own hash progress`() = runBlocking {
-        val existingFile = createTempFile().toFile().apply {
-            writeText("hello")
-            deleteOnExit()
-        }
+        val existingFile = tempFile("hello")
         val missingFile = File(existingFile.parentFile, "${existingFile.name}-missing")
-        CompareFilesModel.setDroppedFile(FileComparison.One, missingFile)
-        CompareFilesModel.setDroppedFile(FileComparison.Two, existingFile)
+        CompareFilesModel.first.select(missingFile)
+        CompareFilesModel.second.select(existingFile)
 
         CompareFilesModel.onCalculateClicked()
-        withTimeoutOrNull(5.seconds) {
-            while (CompareFilesModel.hashProgress(FileComparison.Two) < 1f) delay(10.milliseconds)
-        }
+        awaitUntil { CompareFilesModel.second.progress >= 1f }
 
-        assertEquals(1f, CompareFilesModel.hashProgress(FileComparison.Two))
-        assertEquals(0f, CompareFilesModel.hashProgress(FileComparison.One))
+        assertEquals(1f, CompareFilesModel.second.progress)
+        assertEquals(0f, CompareFilesModel.first.progress)
     }
 
     @Test
